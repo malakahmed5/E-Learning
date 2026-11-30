@@ -33,6 +33,9 @@ import type { Role } from "./api/types";
 // The question bank carries the equation libraries (KaTeX, MathLive), so it is loaded only when opened:
 // students and the other pages do not download them.
 const QuestionBankPage = lazy(() => import("./pages/teacher/QuestionBankPage").then((module) => ({ default: module.QuestionBankPage })));
+const HomeworkPage = lazy(() => import("./pages/teacher/HomeworkPage").then((module) => ({ default: module.HomeworkPage })));
+const HomeworkSubmissionsPage = lazy(() => import("./pages/teacher/HomeworkSubmissionsPage").then((module) => ({ default: module.HomeworkSubmissionsPage })));
+const SolveHomeworkPage = lazy(() => import("./pages/student/SolveHomeworkPage").then((module) => ({ default: module.SolveHomeworkPage })));
 
 export function App() {
   return (
@@ -75,6 +78,9 @@ function AppRoutes() {
       <Route path="/cards" element={<RequireRole roles={["Teacher", "Assistant"]}><CardsPage /></RequireRole>} />
       <Route path="/join-requests" element={<RequireRole roles={["Teacher", "Assistant"]}><JoinRequestsPage /></RequireRole>} />
       <Route path="/codes" element={<RequireRole roles={["Teacher", "Assistant"]}><TeacherCodesPage /></RequireRole>} />
+      <Route path="/homework" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><HomeworkPage /></Suspense></RequireRole>} />
+      <Route path="/homework/targets/:targetId" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><HomeworkSubmissionsPage /></Suspense></RequireRole>} />
+      <Route path="/my/homework/:targetId" element={<RequireRole roles={["Student"]}><Suspense fallback={<LoadingScreen />}><SolveHomeworkPage /></Suspense></RequireRole>} />
       <Route path="/question-bank" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><QuestionBankPage /></Suspense></RequireRole>} />
       <Route path="/board" element={<RequireRole roles={["Teacher", "Assistant"]}><BoardPage /></RequireRole>} />
       <Route path="/students" element={<RequireRole roles={["Teacher", "Assistant"]}><StudentsPage /></RequireRole>} />

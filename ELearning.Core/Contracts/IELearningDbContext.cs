@@ -41,6 +41,13 @@ namespace ELearning.Core.Contracts
         DbSet<QuestionChoice> QuestionChoices { get; }
         DbSet<QuestionImage> QuestionImages { get; }
 
+        DbSet<Homework> Homeworks { get; }
+        DbSet<HomeworkQuestion> HomeworkQuestions { get; }
+        DbSet<HomeworkTarget> HomeworkTargets { get; }
+        DbSet<HomeworkSubmission> HomeworkSubmissions { get; }
+        DbSet<HomeworkAnswer> HomeworkAnswers { get; }
+        DbSet<AnswerPhoto> AnswerPhotos { get; }
+
         DbSet<AuditLog> AuditLogs { get; }
 
         // Used to forget prepared changes after a failed save, so the work can be tried again.

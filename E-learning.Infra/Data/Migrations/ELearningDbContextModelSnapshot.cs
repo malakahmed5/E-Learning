@@ -125,6 +125,47 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.AnswerPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_answer_photos");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_answer_photos_student_id");
+
+                    b.ToTable("answer_photos", (string)null);
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Chapter", b =>
                 {
                     b.Property<int>("Id")
@@ -174,6 +215,301 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.ToTable("chapters", null, t =>
                         {
                             t.HasCheckConstraint("ck_chapters_grade_level", "grade_level BETWEEN 1 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Homework", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CloseHoursBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("close_hours_before");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("GradeLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade_level");
+
+                    b.Property<int>("QuizMaxAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("quiz_max_attempts");
+
+                    b.Property<int>("QuizPassPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("quiz_pass_percent");
+
+                    b.Property<int>("QuizQuestionCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("quiz_question_count");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homeworks");
+
+                    b.ToTable("homeworks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_homeworks_close_hours", "close_hours_before BETWEEN 0 AND 72");
+
+                            t.HasCheckConstraint("ck_homeworks_grade_level", "grade_level BETWEEN 1 AND 6");
+
+                            t.HasCheckConstraint("ck_homeworks_quiz", "quiz_question_count BETWEEN 0 AND 30 AND quiz_pass_percent BETWEEN 0 AND 100 AND quiz_max_attempts BETWEEN 1 AND 10");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AwardedPoints")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("awarded_points");
+
+                    b.Property<int?>("ChoiceNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("choice_number");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("graded_at");
+
+                    b.Property<int?>("GradedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("graded_by_user_id");
+
+                    b.Property<int?>("PhotoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("photo_id");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_id");
+
+                    b.Property<int>("SubmissionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("submission_id");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<bool?>("TrueFalse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("true_false");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homework_answers");
+
+                    b.HasIndex("PhotoId")
+                        .HasDatabaseName("ix_homework_answers_photo_id");
+
+                    b.HasIndex("QuestionId")
+                        .HasDatabaseName("ix_homework_answers_question_id");
+
+                    b.HasIndex("SubmissionId", "QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_homework_answers_submission_id_question_id");
+
+                    b.ToTable("homework_answers", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("HomeworkId")
+                        .HasColumnType("integer")
+                        .HasColumnName("homework_id");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homework_questions");
+
+                    b.HasIndex("QuestionId")
+                        .HasDatabaseName("ix_homework_questions_question_id");
+
+                    b.HasIndex("HomeworkId", "QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_homework_questions_homework_id_question_id");
+
+                    b.ToTable("homework_questions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_homework_questions_points", "points BETWEEN 1 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkSubmission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<int?>("ApprovedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("MaxScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_score");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("score");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<int>("TargetId")
+                        .HasColumnType("integer")
+                        .HasColumnName("target_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homework_submissions");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_homework_submissions_student_id");
+
+                    b.HasIndex("TargetId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_homework_submissions_target_id_student_id");
+
+                    b.ToTable("homework_submissions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_homework_submissions_status", "status BETWEEN 1 AND 3");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkTarget", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ClosesAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closes_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("group_id");
+
+                    b.Property<int>("HomeworkId")
+                        .HasColumnType("integer")
+                        .HasColumnName("homework_id");
+
+                    b.Property<DateOnly>("LessonDate")
+                        .HasColumnType("date")
+                        .HasColumnName("lesson_date");
+
+                    b.Property<DateTime>("OpensAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opens_at");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_homework_targets");
+
+                    b.HasIndex("HomeworkId")
+                        .HasDatabaseName("ix_homework_targets_homework_id");
+
+                    b.HasIndex("GroupId", "LessonDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_homework_targets_group_id_lesson_date");
+
+                    b.ToTable("homework_targets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_homework_targets_window", "closes_at > opens_at");
                         });
                 });
 
@@ -1092,6 +1428,98 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkAnswer", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.AnswerPhoto", "Photo")
+                        .WithMany()
+                        .HasForeignKey("PhotoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_homework_answers_answer_photos_photo_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_answers_questions_question_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.HomeworkSubmission", "Submission")
+                        .WithMany("Answers")
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_answers_homework_submissions_submission_id");
+
+                    b.Navigation("Photo");
+
+                    b.Navigation("Question");
+
+                    b.Navigation("Submission");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkQuestion", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.Homework", "Homework")
+                        .WithMany("Questions")
+                        .HasForeignKey("HomeworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_questions_homeworks_homework_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_questions_questions_question_id");
+
+                    b.Navigation("Homework");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkSubmission", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_submissions_students_student_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.HomeworkTarget", "Target")
+                        .WithMany("Submissions")
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_submissions_homework_targets_target_id");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Target");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkTarget", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Groups.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_targets_groups_group_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.Homework", "Homework")
+                        .WithMany("Targets")
+                        .HasForeignKey("HomeworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_homework_targets_homeworks_homework_id");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Homework");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Question", b =>
                 {
                     b.HasOne("ELearning.Core.Entities.Exams.Chapter", "Chapter")
@@ -1280,6 +1708,23 @@ namespace ELearning.Infrastructure.Data.Migrations
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Chapter", b =>
                 {
                     b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Homework", b =>
+                {
+                    b.Navigation("Questions");
+
+                    b.Navigation("Targets");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkSubmission", b =>
+                {
+                    b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.HomeworkTarget", b =>
+                {
+                    b.Navigation("Submissions");
                 });
 
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Question", b =>

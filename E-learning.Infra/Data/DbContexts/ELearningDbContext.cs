@@ -46,6 +46,13 @@ namespace ELearning.Infrastructure.Data.DbContexts
         public DbSet<QuestionChoice> QuestionChoices => Set<QuestionChoice>();
         public DbSet<QuestionImage> QuestionImages => Set<QuestionImage>();
 
+        public DbSet<Homework> Homeworks => Set<Homework>();
+        public DbSet<HomeworkQuestion> HomeworkQuestions => Set<HomeworkQuestion>();
+        public DbSet<HomeworkTarget> HomeworkTargets => Set<HomeworkTarget>();
+        public DbSet<HomeworkSubmission> HomeworkSubmissions => Set<HomeworkSubmission>();
+        public DbSet<HomeworkAnswer> HomeworkAnswers => Set<HomeworkAnswer>();
+        public DbSet<AnswerPhoto> AnswerPhotos => Set<AnswerPhoto>();
+
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         #endregion
 

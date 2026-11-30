@@ -32,4 +32,31 @@ namespace ELearning.Services.Abstraction
         Task<Result<UploadedImageDto>> SaveImageAsync(byte[] data);
         Task<Result<QuestionImageFile>> GetImageAsync(int imageId);
     }
+
+    // Module 5, phase 2: homework (staff side). Teacher and assistants with the "Exams" permission.
+    public interface IHomeworkService
+    {
+        Task<Result<HomeworkDetailDto>> CreateAsync(CreateHomeworkRequest request);
+        Task<List<HomeworkDto>> ListAsync(int? groupId);
+        Task<Result<HomeworkDetailDto>> GetAsync(int homeworkId);
+        Task<Result> DeleteAsync(int homeworkId);
+
+        Task<Result<TargetSubmissionsDto>> GetSubmissionsAsync(int targetId);
+        Task<Result<SubmissionReviewDto>> GetSubmissionAsync(int submissionId);
+        Task<Result<SubmissionReviewDto>> GradeAnswerAsync(int answerId, decimal points);
+        Task<Result<SubmissionReviewDto>> ApproveAsync(int submissionId);
+        Task<Result<QuestionImageFile>> GetPhotoAsync(int photoId);
+    }
+
+    // Module 5, phase 2: homework (student side). Only the student's own group and own answers.
+    public interface IMyHomeworkService
+    {
+        Task<Result<List<MyHomeworkItemDto>>> ListAsync();
+        Task<Result<MyHomeworkDto>> GetAsync(int targetId);
+        Task<Result<MyHomeworkDto>> SaveAnswerAsync(int targetId, int questionId, SaveAnswerRequest request);
+        Task<Result<MyHomeworkDto>> SubmitAsync(int targetId);
+        Task<Result<UploadedImageDto>> SavePhotoAsync(byte[] data);
+        Task<Result<QuestionImageFile>> GetPhotoAsync(int photoId);
+        Task<Result<QuestionImageFile>> GetQuestionImageAsync(int targetId, int imageId);
+    }
 }

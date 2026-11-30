@@ -19,6 +19,8 @@ interface I18n {
   // Turns any thrown error into a message the user can read, in the current language.
   errorMessage: (error: unknown) => string;
   formatDate: (isoDate: string) => string;
+  // Day and time on Cairo's clock, for example "الثلاثاء 1 ديسمبر، 2:00 م".
+  formatDateTime: (isoDate: string) => string;
 }
 
 const I18nContext = createContext<I18n | null>(null);
@@ -73,6 +75,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
           year: "numeric",
           month: "short",
           day: "numeric",
+        }),
+      formatDateTime: (isoDate) =>
+        new Date(isoDate).toLocaleString(language === "ar" ? "ar-EG" : "en-GB", {
+          weekday: "long",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: "Africa/Cairo",
         }),
     }),
     [language],

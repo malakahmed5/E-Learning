@@ -123,6 +123,9 @@ try {
             @{ File = "05-roles-and-rules.spec.ts"; Grep = "second device|owner gives codes" },
             @{ File = "06-question-bank.spec.ts"; Grep = "adds a chapter|multiple choice question" },
             @{ File = "06-question-bank.spec.ts"; Grep = "archiving hides|without the exams permission" },
+            @{ File = "07-homework.spec.ts"; Grep = "prepares a group|opens the account|sets homework" },
+            # These two share the student's browser (one device per student), so they run in one step.
+            @{ File = "07-homework.spec.ts"; Grep = "solves the homework|grades the written" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

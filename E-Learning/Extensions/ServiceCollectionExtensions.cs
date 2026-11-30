@@ -205,6 +205,8 @@ namespace ELearning.API.Extensions
             // Module 5: chapters, topics and the question bank.
             services.AddScoped<ICurriculumService, ELearning.Services.Exams.CurriculumService>();
             services.AddScoped<IQuestionBankService, ELearning.Services.Exams.QuestionBankService>();
+            services.AddScoped<IHomeworkService, ELearning.Services.Exams.HomeworkService>();
+            services.AddScoped<IMyHomeworkService, ELearning.Services.Exams.MyHomeworkService>();
 
             // Subscription codes.
             services.AddScoped<CodeRedeemer>();

@@ -32,7 +32,7 @@ Last updated: 2026-11-30
 | 2 | Teacher management: centers, groups, schedules, students, assistants, audit log | 1 | COMPLETE |
 | 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
 | 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
-| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phase 1 (chapters, topics, question bank) built |
+| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phase 1 (question bank) and phase 2a (homework) built |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | NOT STARTED |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
@@ -249,6 +249,16 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 5, phase 2a (2026-11-30): homework — IMPLEMENTED
+
+- Teacher database migration `Homework`: homeworks, homework_questions (marks copied from the bank), homework_targets (one per group and lesson; unique per group + lesson date), homework_submissions (one per student and lesson), homework_answers (one per question), answer_photos.
+- Opening and closing times from the group schedule (`HomeworkSchedule`): opens when the lesson ends, closes N hours (0–72) before the next lesson, never before it opens. Egypt time to UTC in `LessonCalendar.EgyptToUtc`.
+- Staff (`/api/homework`, "Exams" permission): create for a lesson of one or more groups of one year from bank questions; list; hand-ins per group with states (not open yet, open, handed in, graded, not handed in = zero); review with the model answer; grade written/photo answers (up to the question's marks, halves allowed); approve (only when everything is graded); delete only while no student started.
+- Student (`/api/my/homework`): list on the home page; solve page saves every answer at once; photo of a handwritten solution (real image, 4 MB); hand in once (unanswered = zero); right answers, model answers and marks only after approval. Needs a running subscription (`Subscription.Required`). Only the own group's homework, own photos, and pictures of questions in that homework.
+- Website: "الواجبات" page (new homework dialog with question picker), hand-ins page with grading dialog; student "واجباتي" on the home page and the solve page. The pages load on demand (equation library not in the main bundle).
+- Not yet (phase 2b): quiz after homework and the lock, reopening for one student, homework on the board, reminder before closing, mock server support.
+- Tests: unit 133 (+16: schedule, grading, states), integration `tests/ELearning.IntegrationTests/Exams/HomeworkTests.cs` (10, passed; whole suite 236 passed), browser `web/e2e/07-homework.spec.ts` (5).
+
 ## Module 5, phase 1 of 3 (2026-11-30): chapters, topics, question bank — IMPLEMENTED
 
 Decisions: `docs/12-module-5-exams-decisions.md` (E1–E18). Phases: 1 bank, 2 homework + quiz, 3 exams + grading + board + honour board.

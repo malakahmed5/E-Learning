@@ -22,5 +22,32 @@ namespace ELearning.Services.Exams
         public static Error ImageNotFound => Error.NotFound("Exams.ImageNotFound", "This picture was not found.");
         public static Error ImageTooLarge => Error.Validation("Exams.ImageTooLarge", "The picture must be smaller than 1 MB.");
         public static Error ImageType => Error.Validation("Exams.ImageType", "Only PNG, JPEG or WebP pictures are accepted.");
+
+        // ---------- Homework ----------
+        public static Error HomeworkNotFound => Error.NotFound("Homework.NotFound", "This homework was not found.");
+        public static Error GroupNotFound => Error.NotFound("Homework.GroupNotFound", "One of the groups was not found.");
+        public static Error GroupsOfOneYear => Error.Validation("Homework.GroupsOfOneYear", "All the groups must be of the same school year.");
+        public static Error NotALessonDay(string groupName) => Error.Validation("Homework.NotALessonDay", $"The group {groupName} has no lesson on this date.");
+        public static Error LessonHasHomework(string groupName) => Error.Conflict("Homework.LessonHasHomework", $"The group {groupName} already has homework for this lesson.");
+        public static Error QuestionsNotUsable => Error.Validation("Homework.QuestionsNotUsable", "Some questions were not found, are archived, or are for another school year.");
+        public static Error HasSubmissions => Error.Conflict("Homework.HasSubmissions", "Students already started this homework, so it cannot be deleted.");
+        public static Error SubmissionNotFound => Error.NotFound("Homework.SubmissionNotFound", "This hand-in was not found.");
+        public static Error AnswerNotFound => Error.NotFound("Homework.AnswerNotFound", "This answer was not found.");
+        public static Error NotSubmittedYet => Error.Conflict("Homework.NotSubmittedYet", "The student has not handed this in yet.");
+        public static Error AutoGraded => Error.Conflict("Homework.AutoGraded", "Multiple choice and true/false answers are graded by the platform.");
+        public static Error PointsTooHigh(int max) => Error.Validation("Homework.PointsTooHigh", $"The grade cannot be more than {max}.");
+        public static Error StillUngraded => Error.Conflict("Homework.StillUngraded", "Grade every written and photo answer before approving.");
+        public static Error AlreadyApproved => Error.Conflict("Homework.AlreadyApproved", "This hand-in was already approved.");
+
+        // ---------- Student side ----------
+        public static Error NotForYou => Error.NotFound("Homework.NotFound", "This homework was not found.");
+        public static Error NotOpenYet => Error.Conflict("Homework.NotOpenYet", "This homework opens after the lesson.");
+        public static Error Closed => Error.Conflict("Homework.Closed", "This homework is closed.");
+        public static Error AlreadySubmitted => Error.Conflict("Homework.AlreadySubmitted", "You already handed this in.");
+        public static Error QuestionNotInHomework => Error.Validation("Homework.QuestionNotInHomework", "This question is not part of the homework.");
+        public static Error AnswerDoesNotFit => Error.Validation("Homework.AnswerDoesNotFit", "This kind of answer does not fit this question.");
+        public static Error PhotoTooLarge => Error.Validation("Homework.PhotoTooLarge", "The photo must be smaller than 4 MB.");
+        public static Error SubscriptionNeeded => Error.Forbidden("Subscription.Required", "Your subscription has ended. Enter a code to continue.");
+        public static Error NotAStudent => Error.Forbidden("Homework.NotAStudent", "Only students solve homework.");
     }
 }

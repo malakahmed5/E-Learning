@@ -548,3 +548,139 @@ export interface QuestionInput {
   points: number;
   choices: QuestionChoice[];
 }
+
+// ---------- Module 5, phase 2: homework ----------
+
+export type HomeworkState = "Upcoming" | "Open" | "Submitted" | "Approved" | "Missed";
+
+export interface HomeworkTarget {
+  targetId: number;
+  groupId: number;
+  groupName: string;
+  lessonDate: string;
+  opensAt: string;
+  closesAt: string;
+  students: number;
+  submitted: number;
+  approved: number;
+  waiting: number;
+}
+
+export interface Homework {
+  id: number;
+  title: string;
+  gradeLevel: number;
+  closeHoursBefore: number;
+  questionCount: number;
+  maxScore: number;
+  createdAt: string;
+  targets: HomeworkTarget[];
+}
+
+export interface HomeworkInput {
+  title: string;
+  lessonDate: string;
+  groupIds: number[];
+  closeHoursBefore: number;
+  questionIds: number[];
+}
+
+export interface SubmissionRow {
+  studentId: number;
+  studentName: string;
+  submissionId: number | null;
+  state: HomeworkState;
+  submittedAt: string | null;
+  score: number | null;
+  maxScore: number;
+  ungraded: number;
+}
+
+export interface TargetSubmissions {
+  targetId: number;
+  homeworkId: number;
+  title: string;
+  groupName: string;
+  lessonDate: string;
+  opensAt: string;
+  closesAt: string;
+  rows: SubmissionRow[];
+}
+
+export interface AnswerReview {
+  questionId: number;
+  answerId: number | null;
+  type: QuestionKind;
+  text: string;
+  imageId: number | null;
+  points: number;
+  choices: QuestionChoice[];
+  correctAnswer: boolean | null;
+  modelAnswer: string | null;
+  choiceNumber: number | null;
+  trueFalse: boolean | null;
+  answerText: string | null;
+  photoId: number | null;
+  awardedPoints: number | null;
+  gradedAutomatically: boolean;
+}
+
+export interface SubmissionReview {
+  submissionId: number;
+  targetId: number;
+  title: string;
+  studentName: string;
+  state: HomeworkState;
+  submittedAt: string | null;
+  score: number | null;
+  maxScore: number;
+  answers: AnswerReview[];
+}
+
+export interface MyHomeworkItem {
+  targetId: number;
+  title: string;
+  lessonDate: string;
+  opensAt: string;
+  closesAt: string;
+  state: HomeworkState;
+  questionCount: number;
+  answered: number;
+  score: number | null;
+  maxScore: number;
+}
+
+export interface MyQuestion {
+  questionId: number;
+  type: QuestionKind;
+  text: string;
+  imageId: number | null;
+  points: number;
+  choices: string[];
+  choiceNumber: number | null;
+  trueFalse: boolean | null;
+  answerText: string | null;
+  photoId: number | null;
+  correctChoiceNumber: number | null;
+  correctAnswer: boolean | null;
+  modelAnswer: string | null;
+  awardedPoints: number | null;
+}
+
+export interface MyHomework {
+  targetId: number;
+  title: string;
+  closesAt: string;
+  state: HomeworkState;
+  canAnswer: boolean;
+  score: number | null;
+  maxScore: number;
+  questions: MyQuestion[];
+}
+
+export interface AnswerInput {
+  choiceNumber?: number | null;
+  trueFalse?: boolean | null;
+  text?: string | null;
+  photoId?: number | null;
+}

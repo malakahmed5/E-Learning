@@ -2,7 +2,7 @@ import katex from "katex";
 import "katex/contrib/mhchem";
 import "katex/dist/katex.min.css";
 import { useEffect, useMemo, useState } from "react";
-import { questionImageUrl } from "../api/endpoints";
+import { apiBlobUrl } from "../api/client";
 
 // Question texts keep equations in LaTeX between \( and \), for example:  احسب \(\frac{V}{R}\)
 // This turns such a text into pieces: plain text, and equations drawn by KaTeX.
@@ -53,8 +53,14 @@ export function MathText({ text, className }: { text: string; className?: string
   );
 }
 
-// A question picture. Loaded with the login token, so it cannot be a plain <img src="/api/...">.
+// A question picture in the bank (staff).
 export function QuestionPicture({ imageId, alt }: { imageId: number; alt: string }) {
+  return <AuthImage path={`/api/questions/images/${imageId}`} alt={alt} />;
+}
+
+// A picture that needs the login token (question pictures, students' answer photos),
+// so it cannot be a plain <img src="/api/...">.
+export function AuthImage({ path, alt }: { path: string; alt: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -62,7 +68,7 @@ export function QuestionPicture({ imageId, alt }: { imageId: number; alt: string
     let current: string | null = null;
     let cancelled = false;
     setFailed(false);
-    questionImageUrl(imageId)
+    apiBlobUrl(path)
       .then((address) => {
         if (cancelled) {
           URL.revokeObjectURL(address);
@@ -78,7 +84,7 @@ export function QuestionPicture({ imageId, alt }: { imageId: number; alt: string
         URL.revokeObjectURL(current);
       }
     };
-  }, [imageId]);
+  }, [path]);
 
   if (failed) {
     return null;

@@ -2503,3 +2503,173 @@ html[dir="rtl"] .board-table .board-name {
 .dialog .question-form {
   max-height: none;
 }
+
+/* ---------- Module 5: homework ---------- */
+
+.badge-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.homework-list,
+.my-homework-list,
+.pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.homework-card {
+  margin-bottom: 16px;
+}
+
+.pick-list {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.pick-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.pick-row input {
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  flex: none;
+}
+
+.my-homework {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.my-homework:last-child {
+  border-bottom: none;
+}
+
+.my-homework-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.homework-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.homework-status p {
+  margin: 0;
+}
+
+.review-total {
+  font-size: 1.05rem;
+}
+
+.answer-options {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.answer-options-row {
+  display: flex;
+  gap: 10px;
+}
+
+.answer-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 6px 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.answer-options-row .answer-option {
+  flex: 1;
+}
+
+.answer-option input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.answer-option.is-chosen {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.answer-option.is-correct {
+  border-color: var(--color-success-border);
+  background: var(--color-success-soft);
+}
+
+.answer-options:disabled .answer-option {
+  cursor: default;
+}
+
+.choice-list li.is-chosen {
+  border-color: var(--color-primary);
+}
+
+.chosen-mark {
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+.student-answer {
+  padding: 10px 14px;
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+  white-space: pre-wrap;
+}
+
+.model-answer {
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  background: var(--color-success-soft);
+}
+
+.grade-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.grade-input {
+  width: 96px;
+}
+
+.submit-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
+  background: linear-gradient(transparent, var(--color-bg, var(--color-surface-2)) 40%);
+}
+
+.submit-bar .btn {
+  min-width: 220px;
+}

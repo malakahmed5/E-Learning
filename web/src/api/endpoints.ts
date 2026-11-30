@@ -3,6 +3,13 @@
 
 import { apiBlobUrl, apiRequest, apiUpload } from "./client";
 import type {
+  AnswerInput,
+  Homework,
+  HomeworkInput,
+  MyHomework,
+  MyHomeworkItem,
+  SubmissionReview,
+  TargetSubmissions,
   Chapter,
   Difficulty,
   Question,
@@ -570,4 +577,58 @@ export function uploadQuestionImage(file: File) {
 
 export function questionImageUrl(imageId: number) {
   return apiBlobUrl(`/api/questions/images/${imageId}`);
+}
+
+// ---------- Module 5, phase 2: homework (staff) ----------
+
+export function listHomework(groupId: number | null) {
+  return apiRequest<Homework[]>(`/api/homework${toQuery({ groupId })}`);
+}
+
+export function createHomework(input: HomeworkInput) {
+  return apiRequest<Homework>("/api/homework", { method: "POST", body: input });
+}
+
+export function deleteHomework(homeworkId: number) {
+  return apiRequest<void>(`/api/homework/${homeworkId}`, { method: "DELETE" });
+}
+
+export function getTargetSubmissions(targetId: number) {
+  return apiRequest<TargetSubmissions>(`/api/homework/targets/${targetId}/submissions`);
+}
+
+export function getSubmission(submissionId: number) {
+  return apiRequest<SubmissionReview>(`/api/homework/submissions/${submissionId}`);
+}
+
+export function gradeAnswer(answerId: number, points: number) {
+  return apiRequest<SubmissionReview>(`/api/homework/answers/${answerId}/grade`, { method: "PUT", body: { points } });
+}
+
+export function approveSubmission(submissionId: number) {
+  return apiRequest<SubmissionReview>(`/api/homework/submissions/${submissionId}/approve`, { method: "POST" });
+}
+
+// ---------- Module 5, phase 2: homework (student) ----------
+
+export function listMyHomework() {
+  return apiRequest<MyHomeworkItem[]>("/api/my/homework");
+}
+
+export function getMyHomework(targetId: number) {
+  return apiRequest<MyHomework>(`/api/my/homework/${targetId}`);
+}
+
+export function saveMyAnswer(targetId: number, questionId: number, answer: AnswerInput) {
+  return apiRequest<MyHomework>(`/api/my/homework/${targetId}/answers/${questionId}`, { method: "PUT", body: answer });
+}
+
+export function submitMyHomework(targetId: number) {
+  return apiRequest<MyHomework>(`/api/my/homework/${targetId}/submit`, { method: "POST" });
+}
+
+export function uploadAnswerPhoto(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<{ id: number }>("/api/my/homework/photos", form, "POST");
 }
