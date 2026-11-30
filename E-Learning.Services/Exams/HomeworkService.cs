@@ -38,11 +38,24 @@ namespace ELearning.Services.Exams
             if (questions.Count != questionIds.Count)
                 return ExamErrors.QuestionsNotUsable;
 
+            // The quiz draws multiple choice and true/false questions of the same chapters, not the homework's own.
+            if (request.QuizQuestionCount > 0)
+            {
+                var chapterIds = questions.Select(q => q.ChapterId).Distinct().ToList();
+                var available = await _database.Questions.CountAsync(q => chapterIds.Contains(q.ChapterId) && !q.IsArchived
+                    && (q.Type == QuestionType.MultipleChoice || q.Type == QuestionType.TrueFalse) && !questionIds.Contains(q.Id));
+                if (available < request.QuizQuestionCount)
+                    return ExamErrors.QuizNotEnoughQuestions(available);
+            }
+
             var homework = new Homework
             {
                 Title = request.Title.Trim(),
                 GradeLevel = grade,
                 CloseHoursBefore = request.CloseHoursBefore,
+                QuizQuestionCount = request.QuizQuestionCount,
+                QuizPassPercent = request.QuizPassPercent,
+                QuizMaxAttempts = request.QuizMaxAttempts,
             };
             var order = 1;
             foreach (var id in questionIds)
@@ -97,6 +110,9 @@ namespace ELearning.Services.Exams
                     CloseHoursBefore = h.CloseHoursBefore,
                     QuestionCount = h.Questions.Count,
                     MaxScore = h.Questions.Sum(q => q.Points),
+                    QuizQuestionCount = h.QuizQuestionCount,
+                    QuizPassPercent = h.QuizPassPercent,
+                    QuizMaxAttempts = h.QuizMaxAttempts,
                     CreatedAt = h.CreatedAt,
                     Targets = h.Targets.OrderBy(t => t.Group.Name).Select(t => new HomeworkTargetDto
                     {
@@ -136,6 +152,9 @@ namespace ELearning.Services.Exams
                 CloseHoursBefore = summary.CloseHoursBefore,
                 QuestionCount = summary.QuestionCount,
                 MaxScore = summary.MaxScore,
+                QuizQuestionCount = summary.QuizQuestionCount,
+                QuizPassPercent = summary.QuizPassPercent,
+                QuizMaxAttempts = summary.QuizMaxAttempts,
                 CreatedAt = summary.CreatedAt,
                 Targets = summary.Targets,
             };
@@ -185,23 +204,33 @@ namespace ELearning.Services.Exams
                     s.Score,
                     Ungraded = s.Answers.Count(a => a.AwardedPoints == null),
                     StudentName = s.Student.User.FullName,
+                    QuizAttempts = s.QuizAttempts.Count(a => a.FinishedAt != null),
+                    QuizPassed = s.QuizAttempts.Any(a => a.Passed),
                 })
                 .ToListAsync();
+            var extensions = await _database.HomeworkExtensions.AsNoTracking()
+                .Where(e => e.TargetId == targetId)
+                .ToDictionaryAsync(e => e.StudentId, e => e.ClosesAt);
+            var hasQuiz = await _database.HomeworkTargets.Where(t => t.Id == targetId).Select(t => t.Homework.QuizQuestionCount > 0).FirstAsync();
 
             var now = UtcNow();
             var rows = students.Select(s =>
             {
                 var submission = submissions.FirstOrDefault(x => x.StudentId == s.Id);
+                var extended = extensions.TryGetValue(s.Id, out var until) ? until : (DateTime?)null;
                 return new SubmissionRowDto
                 {
                     StudentId = s.Id,
                     StudentName = s.FullName,
                     SubmissionId = submission?.Id,
-                    State = HomeworkRules.StateOf(now, target.OpensAt, target.ClosesAt, submission?.Status),
+                    State = HomeworkRules.StateOf(now, target.OpensAt, extended ?? target.ClosesAt, submission?.Status),
                     SubmittedAt = submission?.SubmittedAt,
                     Score = submission?.Score,
                     MaxScore = target.MaxScore,
                     Ungraded = submission?.Status == SubmissionStatus.Submitted ? submission.Ungraded : 0,
+                    QuizPassed = hasQuiz && submission is not null && submission.QuizAttempts > 0 ? submission.QuizPassed : null,
+                    QuizAttempts = submission?.QuizAttempts ?? 0,
+                    ExtendedUntil = extended,
                 };
             }).ToList();
 
@@ -316,6 +345,45 @@ namespace ELearning.Services.Exams
             if (photo is null)
                 return ExamErrors.ImageNotFound;
             return photo;
+        }
+
+        public async Task<Result<TargetSubmissionsDto>> ReopenAsync(int targetId, int studentId, int hours)
+        {
+            var target = await _database.HomeworkTargets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == targetId);
+            if (target is null)
+                return ExamErrors.HomeworkNotFound;
+            var inGroup = await _database.Students.AnyAsync(s => s.Id == studentId && s.GroupId == target.GroupId);
+            if (!inGroup)
+                return ExamErrors.StudentNotInGroup;
+
+            var submission = await _database.HomeworkSubmissions.AsNoTracking().FirstOrDefaultAsync(s => s.TargetId == targetId && s.StudentId == studentId);
+            if (submission is not null && submission.Status != SubmissionStatus.InProgress)
+                return ExamErrors.AlreadyHandedIn;
+
+            var extension = await _database.HomeworkExtensions.FirstOrDefaultAsync(e => e.TargetId == targetId && e.StudentId == studentId);
+            if (extension is null)
+            {
+                extension = new HomeworkExtension { TargetId = targetId, StudentId = studentId };
+                _database.HomeworkExtensions.Add(extension);
+            }
+            // Never before the homework opens, so a lesson that has not happened yet keeps its own opening time.
+            var from = UtcNow() > target.OpensAt ? UtcNow() : target.OpensAt;
+            extension.ClosesAt = from.AddHours(hours);
+            extension.GrantedByUserId = _currentUser.TenantUserId;
+            await _database.SaveChangesAsync();
+            return await GetSubmissionsAsync(targetId);
+        }
+
+        public async Task<Result<TargetSubmissionsDto>> ResetQuizAsync(int submissionId)
+        {
+            var submission = await _database.HomeworkSubmissions.Include(s => s.QuizAttempts).FirstOrDefaultAsync(s => s.Id == submissionId);
+            if (submission is null)
+                return ExamErrors.SubmissionNotFound;
+
+            // The tries are removed, so the student starts the quiz again with all the tries (and new questions).
+            _database.QuizAttempts.RemoveRange(submission.QuizAttempts);
+            await _database.SaveChangesAsync();
+            return await GetSubmissionsAsync(submission.TargetId);
         }
 
         private async Task RecalculateAsync(int submissionId)

@@ -3,7 +3,10 @@ using ELearning.Core.Entities.Groups;
 using ELearning.Core.Entities.Settings;
 using ELearning.Services.Security;
 using ELearning.Core.Entities.Tracking;
+using ELearning.Core.Entities.Exams;
 using ELearning.Services.Abstraction;
+using ELearning.Services.Exams;
+using ELearning.Shared.DTOs.Exams;
 using ELearning.Services.Teaching;
 using ELearning.Shared.CommonResponses;
 using ELearning.Shared.DTOs.Tracking;
@@ -47,7 +50,9 @@ namespace ELearning.Services.Tracking
             // An assistant only sees the parts the teacher allowed; filters on hidden parts are refused.
             var canSeePayments = _currentUser.Can(AssistantPermission.Payments);
             var canUseColumns = _currentUser.Can(AssistantPermission.ExtraColumns);
-            if ((query.Filter == BoardFilter.Unpaid && !canSeePayments) || (query.Filter == BoardFilter.NotDone && !canUseColumns))
+            var canSeeHomework = _currentUser.Can(AssistantPermission.Exams);
+            if ((query.Filter == BoardFilter.Unpaid && !canSeePayments) || (query.Filter == BoardFilter.NotDone && !canUseColumns)
+                || (query.Filter == BoardFilter.MissedHomework && !canSeeHomework))
                 return TrackingErrors.FilterNotAllowed;
 
             var today = LessonCalendar.EgyptToday(_clock);
@@ -104,6 +109,15 @@ namespace ELearning.Services.Tracking
                     students = students.Where(s =>
                         !_database.TrackingMarks.Any(m => m.StudentId == s.Id && m.ColumnId == query.ColumnId));
                     break;
+
+                case BoardFilter.MissedHomework:
+                    // A homework of this month that is closed for the student (own new deadline included) without a hand-in.
+                    var nowUtc = _clock.GetUtcNow().UtcDateTime;
+                    students = students.Where(s => _database.HomeworkTargets.Any(t =>
+                        t.GroupId == group.Id && t.LessonDate >= monthStart && t.LessonDate <= monthEnd
+                        && (_database.HomeworkExtensions.Where(e => e.TargetId == t.Id && e.StudentId == s.Id).Select(e => (DateTime?)e.ClosesAt).FirstOrDefault() ?? t.ClosesAt) <= nowUtc
+                        && !t.Submissions.Any(x => x.StudentId == s.Id && x.Status != SubmissionStatus.InProgress)));
+                    break;
             }
 
             var rows = await students
@@ -138,6 +152,22 @@ namespace ELearning.Services.Tracking
                 .Select(m => new { m.StudentId, m.ColumnId })
                 .ToListAsync();
 
+            // Homework of the month (E13): one query for the lessons, one for the hand-ins, one for new deadlines.
+            var homeworkTargets = !canSeeHomework ? [] : await _database.HomeworkTargets.AsNoTracking()
+                .Where(t => t.GroupId == group.Id && t.LessonDate >= monthStart && t.LessonDate <= monthEnd)
+                .Select(t => new { t.Id, t.LessonDate, t.OpensAt, t.ClosesAt, MaxScore = t.Homework.Questions.Sum(q => q.Points) })
+                .ToListAsync();
+            var targetIds = homeworkTargets.Select(t => t.Id).ToList();
+            var handIns = targetIds.Count == 0 ? [] : await _database.HomeworkSubmissions.AsNoTracking()
+                .Where(s => targetIds.Contains(s.TargetId) && studentIds.Contains(s.StudentId))
+                .Select(s => new { s.TargetId, s.StudentId, s.Status, s.Score })
+                .ToListAsync();
+            var newDeadlines = targetIds.Count == 0 ? [] : await _database.HomeworkExtensions.AsNoTracking()
+                .Where(e => targetIds.Contains(e.TargetId) && studentIds.Contains(e.StudentId))
+                .Select(e => new { e.TargetId, e.StudentId, e.ClosesAt })
+                .ToListAsync();
+            var homeworkNow = _clock.GetUtcNow().UtcDateTime;
+
             var attendanceByStudent = attendance.ToLookup(a => a.StudentId);
             var marksByStudent = marks.ToLookup(m => m.StudentId);
 
@@ -150,6 +180,19 @@ namespace ELearning.Services.Tracking
                 row.IsPaid = paidStudentIds.Contains(row.StudentId);
                 row.PaidLessonDates = paidLessonsByStudent[row.StudentId].Select(p => p.LessonDate).Order().ToList();
                 row.DoneColumnIds = marksByStudent[row.StudentId].Select(m => m.ColumnId).Order().ToList();
+                row.Homework = homeworkTargets.OrderBy(t => t.LessonDate).Select(t =>
+                {
+                    var handIn = handIns.FirstOrDefault(h => h.TargetId == t.Id && h.StudentId == row.StudentId);
+                    var closes = newDeadlines.FirstOrDefault(e => e.TargetId == t.Id && e.StudentId == row.StudentId)?.ClosesAt ?? t.ClosesAt;
+                    var state = HomeworkRules.StateOf(homeworkNow, t.OpensAt, closes, handIn?.Status);
+                    return new BoardHomeworkCellDto
+                    {
+                        Date = t.LessonDate,
+                        State = state,
+                        Score = state == StudentHomeworkState.Approved ? handIn!.Score : state == StudentHomeworkState.Missed ? 0 : null,
+                        MaxScore = t.MaxScore,
+                    };
+                }).ToList();
             }
 
             return new BoardDto
@@ -159,6 +202,7 @@ namespace ELearning.Services.Tracking
                 CanMarkAttendance = _currentUser.Can(AssistantPermission.Attendance),
                 CanSeePayments = canSeePayments,
                 CanUseColumns = canUseColumns,
+                CanSeeHomework = canSeeHomework,
                 GroupId = group.Id,
                 GroupName = group.Name,
                 GradeLevel = (int)group.GradeLevel,

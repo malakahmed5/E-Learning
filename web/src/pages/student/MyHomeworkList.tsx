@@ -15,12 +15,28 @@ export function MyHomeworkList() {
   // An ended subscription shows its own message in the subscription card above.
   const blocked = (homework.error as { code?: string } | null)?.code === "Subscription.Required";
 
+  // E15: open homework closing within 6 hours and not handed in, and quizzes still to pass.
+  const soon = (homework.data ?? []).filter(
+    (item) => item.state === "Open" && !item.lockedBy && new Date(item.closesAt).getTime() - Date.now() < 6 * 60 * 60 * 1000,
+  );
+  const quizzes = (homework.data ?? []).filter((item) => item.quiz?.canTry);
+
   return (
     <section className="card" aria-labelledby="my-homework-title">
       <h2 id="my-homework-title">{t("myHomework.title")}</h2>
       {blocked && <p className="muted">{t("myHomework.needSubscription")}</p>}
       {homework.error !== null && !blocked && <ErrorState message={errorMessage(homework.error)} onRetry={homework.reload} />}
       {homework.error === null && homework.data === null && <SkeletonRows rows={2} />}
+      {soon.map((item) => (
+        <p key={`soon-${item.targetId}`} className="alert alert-info reminder" role="status">
+          ⏰ {t("myHomework.reminder", { title: item.title, time: formatDateTime(item.closesAt) })}
+        </p>
+      ))}
+      {quizzes.map((item) => (
+        <p key={`quiz-${item.targetId}`} className="alert alert-info reminder" role="status">
+          ✎ {t("myHomework.quizReminder", { title: item.title })} <Link to={`/my/homework/${item.targetId}`}>{t("myHomework.goToQuiz")}</Link>
+        </p>
+      ))}
       {homework.data !== null && homework.data.length === 0 && <p className="muted">{t("myHomework.empty")}</p>}
       {homework.data !== null && homework.data.length > 0 && (
         <ul className="my-homework-list">
@@ -31,6 +47,8 @@ export function MyHomeworkList() {
                 <div className="muted small">{describe(item)}</div>
               </div>
               <div className="my-homework-side">
+                {item.lockedBy && item.state === "Open" && <span className="badge badge-warning">{t("myHomework.locked")}</span>}
+                {item.quiz?.passed && <span className="badge badge-success">{t("homework.quizPassed")}</span>}
                 <StateBadge state={item.state} />
                 {item.state !== "Upcoming" && (
                   <Link className={item.state === "Open" ? "btn btn-primary btn-small" : "btn btn-ghost btn-small"} to={`/my/homework/${item.targetId}`}>

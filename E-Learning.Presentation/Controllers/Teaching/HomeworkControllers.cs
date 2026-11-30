@@ -74,6 +74,20 @@ namespace ELearning.Presentation.Controllers.Teaching
             return FileOrNotFound(await _homework.GetPhotoAsync(photoId), Response);
         }
 
+        // E14: a new deadline for one student who missed the homework.
+        [HttpPost("targets/{targetId:int}/students/{studentId:int}/reopen")]
+        public async Task<ActionResult<TargetSubmissionsDto>> Reopen(int targetId, int studentId, ReopenRequest request)
+        {
+            return HandleResult(await _homework.ReopenAsync(targetId, studentId, request.Hours));
+        }
+
+        // E7/E14: the student starts the quiz again with all the tries.
+        [HttpPost("submissions/{submissionId:int}/quiz/reset")]
+        public async Task<ActionResult<TargetSubmissionsDto>> ResetQuiz(int submissionId)
+        {
+            return HandleResult(await _homework.ResetQuizAsync(submissionId));
+        }
+
         internal static IActionResult FileOrNotFound(ELearning.Shared.CommonResponses.Result<QuestionImageFile> file, HttpResponse response)
         {
             if (file.IsFailure)
@@ -133,6 +147,18 @@ namespace ELearning.Presentation.Controllers.Teaching
         public async Task<IActionResult> Photo(int photoId)
         {
             return HomeworkController.FileOrNotFound(await _homework.GetPhotoAsync(photoId), Response);
+        }
+
+        [HttpPost("{targetId:int}/quiz")]
+        public async Task<ActionResult<QuizDto>> StartQuiz(int targetId)
+        {
+            return HandleResult(await _homework.StartQuizAsync(targetId));
+        }
+
+        [HttpPost("{targetId:int}/quiz/{attemptId:int}/finish")]
+        public async Task<ActionResult<QuizResultDto>> FinishQuiz(int targetId, int attemptId, FinishQuizRequest request)
+        {
+            return HandleResult(await _homework.FinishQuizAsync(targetId, attemptId, request));
         }
 
         [HttpGet("{targetId:int}/images/{imageId:int}")]

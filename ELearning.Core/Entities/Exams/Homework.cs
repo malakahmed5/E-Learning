@@ -80,6 +80,7 @@ namespace ELearning.Core.Entities.Exams
         public int MaxScore { get; set; }
 
         public ICollection<HomeworkAnswer> Answers { get; set; } = [];
+        public ICollection<QuizAttempt> QuizAttempts { get; set; } = [];
     }
 
     public class HomeworkAnswer : BaseEntity<int>
@@ -104,6 +105,50 @@ namespace ELearning.Core.Entities.Exams
         public decimal? AwardedPoints { get; set; }
         public int? GradedByUserId { get; set; }
         public DateTime? GradedAt { get; set; }
+    }
+
+    // A new deadline for one student (E14): the teacher reopens homework the student missed (for example, with an excuse).
+    public class HomeworkExtension : BaseEntity<int>
+    {
+        public int TargetId { get; set; }
+        public HomeworkTarget Target { get; set; } = default!;
+
+        public int StudentId { get; set; }
+        public Students.Student Student { get; set; } = default!;
+
+        public DateTime ClosesAt { get; set; }
+        public int? GrantedByUserId { get; set; }
+    }
+
+    // One try at the quiz after the homework (E7). Questions are drawn at random from the bank
+    // (multiple choice and true/false of the homework's chapters), different on each try.
+    public class QuizAttempt : BaseEntity<int>
+    {
+        public int SubmissionId { get; set; }
+        public HomeworkSubmission Submission { get; set; } = default!;
+
+        public int AttemptNumber { get; set; }
+        public DateTime StartedAt { get; set; }
+        public DateTime? FinishedAt { get; set; }
+        public int Score { get; set; }
+        public int MaxScore { get; set; }
+        public bool Passed { get; set; }
+
+        public ICollection<QuizAttemptQuestion> Questions { get; set; } = [];
+    }
+
+    public class QuizAttemptQuestion : BaseEntity<int>
+    {
+        public int AttemptId { get; set; }
+        public QuizAttempt Attempt { get; set; } = default!;
+
+        public int QuestionId { get; set; }
+        public Question Question { get; set; } = default!;
+
+        public int SortOrder { get; set; }
+        public int? ChoiceNumber { get; set; }
+        public bool? TrueFalse { get; set; }
+        public bool IsCorrect { get; set; }
     }
 
     // Photos students upload with their answers. Kept apart so lists never load the bytes.

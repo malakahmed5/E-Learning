@@ -9,6 +9,7 @@ import { useLoad } from "../../components/shared";
 import { Alert, Button, ConfirmDialog, ErrorState, SkeletonRows } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { StateBadge } from "./MyHomeworkList";
+import { QuizPanel } from "./QuizPanel";
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -128,12 +129,22 @@ export function SolveHomeworkPage() {
             )}
             {homework.state === "Submitted" && <p>{t("myHomework.submittedNote")}</p>}
             {homework.state === "Missed" && <p>{t("myHomework.missedNote")}</p>}
+            {homework.lockedBy && (
+              <p className="lock-note">
+                {t("myHomework.lockedBy", { title: homework.lockedBy.title })}{" "}
+                <Link to={`/my/homework/${homework.lockedBy.targetId}`}>{t("myHomework.goToQuiz")}</Link>
+              </p>
+            )}
             {homework.canAnswer && (
               <p className="muted small" role="status">
                 {pending > 0 ? t("myHomework.saving") : t("myHomework.savedAutomatically")}
               </p>
             )}
           </section>
+
+          {homework.quiz && (homework.state === "Submitted" || homework.state === "Approved") && (
+            <QuizPanel targetId={targetId} status={homework.quiz} onChanged={loaded.reload} />
+          )}
 
           <ol className="question-list solve-list">
             {homework.questions.map((question, index) => (
@@ -269,10 +280,18 @@ function SolveItem({ targetId, number, question, canAnswer, approved, saving, on
             onChange={(event) => setText(event.target.value)}
             onBlur={() => canAnswer && text !== (question.answerText ?? "") && onSave({ text })}
           />
-          {canAnswer && text !== (question.answerText ?? "") && (
-            <Button variant="secondary" busy={saving} onClick={() => onSave({ text })}>
-              {t("myHomework.saveAnswer")}
-            </Button>
+          {/* Always the same height, so the page does not jump when the answer gets saved
+              (a jump made the next click, for example on "hand in", miss its button). */}
+          {canAnswer && (
+            <div className="answer-save-row">
+              {text !== (question.answerText ?? "") ? (
+                <Button variant="secondary" busy={saving} onClick={() => onSave({ text })}>
+                  {t("myHomework.saveAnswer")}
+                </Button>
+              ) : (
+                question.answerText && <span className="muted small">✓ {t("myHomework.answerSaved")}</span>
+              )}
+            </div>
           )}
         </div>
       )}

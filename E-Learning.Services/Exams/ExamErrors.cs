@@ -49,5 +49,17 @@ namespace ELearning.Services.Exams
         public static Error PhotoTooLarge => Error.Validation("Homework.PhotoTooLarge", "The photo must be smaller than 4 MB.");
         public static Error SubscriptionNeeded => Error.Forbidden("Subscription.Required", "Your subscription has ended. Enter a code to continue.");
         public static Error NotAStudent => Error.Forbidden("Homework.NotAStudent", "Only students solve homework.");
+
+        // ---------- Quiz and reopening ----------
+        public static Error QuizNotEnoughQuestions(int available) => Error.Validation("Homework.QuizNotEnoughQuestions", $"The chapters of this homework have only {available} multiple choice or true/false questions left for the quiz.");
+        public static Error NoQuiz => Error.NotFound("Homework.NoQuiz", "This homework has no quiz.");
+        public static Error QuizAfterHandIn => Error.Conflict("Homework.QuizAfterHandIn", "The quiz opens after you hand in the homework.");
+        public static Error QuizNoTriesLeft => Error.Conflict("Homework.QuizNoTriesLeft", "You used all the tries of this quiz. Ask your teacher.");
+        public static Error QuizAlreadyPassed => Error.Conflict("Homework.QuizAlreadyPassed", "You already passed this quiz.");
+        public static Error QuizAttemptNotFound => Error.NotFound("Homework.QuizAttemptNotFound", "This quiz try was not found.");
+        public static Error QuizAttemptFinished => Error.Conflict("Homework.QuizAttemptFinished", "This quiz try is already finished.");
+        public static Error LockedByQuiz(string title) => Error.Conflict("Homework.LockedByQuiz", $"Pass the quiz of \"{title}\" first.");
+        public static Error AlreadyHandedIn => Error.Conflict("Homework.AlreadyHandedIn", "The student already handed this in.");
+        public static Error StudentNotInGroup => Error.NotFound("Homework.StudentNotInGroup", "This student is not in this group.");
     }
 }

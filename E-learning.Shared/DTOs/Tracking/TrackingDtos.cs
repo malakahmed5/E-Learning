@@ -21,6 +21,8 @@ namespace ELearning.Shared.DTOs.Tracking
         AbsentThisWeek,
         // Has not done the custom column given in ColumnId.
         NotDone,
+        // Did not hand in a homework of this month that is already closed (E13).
+        MissedHomework,
     }
 
     // ---------- Reading the board ----------
@@ -59,6 +61,7 @@ namespace ELearning.Shared.DTOs.Tracking
         public bool CanMarkAttendance { get; set; }
         public bool CanSeePayments { get; set; }
         public bool CanUseColumns { get; set; }
+        public bool CanSeeHomework { get; set; }
 
         // "PerMonth" or "PerLesson" (the teacher's choice; PerMonth until the teacher chooses).
         public string PaymentMode { get; set; } = "PerMonth";
@@ -102,6 +105,18 @@ namespace ELearning.Shared.DTOs.Tracking
         public List<DateOnly> PaidLessonDates { get; set; } = [];
 
         public List<int> DoneColumnIds { get; set; } = [];
+
+        // The homework of each lesson of the month that has one (E13). Only for staff with the "Exams" permission.
+        public List<BoardHomeworkCellDto> Homework { get; set; } = [];
+    }
+
+    public class BoardHomeworkCellDto
+    {
+        public DateOnly Date { get; set; }
+        public ELearning.Shared.DTOs.Exams.StudentHomeworkState State { get; set; }
+        // Only after approval (or zero when not handed in).
+        public decimal? Score { get; set; }
+        public int MaxScore { get; set; }
     }
 
     public class AttendanceCellDto

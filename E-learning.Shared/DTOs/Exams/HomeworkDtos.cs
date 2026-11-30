@@ -20,6 +20,16 @@ namespace ELearning.Shared.DTOs.Exams
 
         [MinLength(1), MaxLength(50)]
         public List<int> QuestionIds { get; set; } = [];
+
+        // The quiz after the homework (E7). 0 questions = no quiz.
+        [Range(0, 30)]
+        public int QuizQuestionCount { get; set; }
+
+        [Range(0, 100)]
+        public int QuizPassPercent { get; set; } = 50;
+
+        [Range(1, 10)]
+        public int QuizMaxAttempts { get; set; } = 3;
     }
 
     public class HomeworkTargetDto
@@ -45,6 +55,9 @@ namespace ELearning.Shared.DTOs.Exams
         public int CloseHoursBefore { get; set; }
         public int QuestionCount { get; set; }
         public int MaxScore { get; set; }
+        public int QuizQuestionCount { get; set; }
+        public int QuizPassPercent { get; set; }
+        public int QuizMaxAttempts { get; set; }
         public DateTime CreatedAt { get; set; }
         public List<HomeworkTargetDto> Targets { get; set; } = [];
     }
@@ -83,6 +96,13 @@ namespace ELearning.Shared.DTOs.Exams
         public int MaxScore { get; set; }
         // Written or photo answers still without a grade.
         public int Ungraded { get; set; }
+
+        // The quiz after the homework: null when there is none or not tried yet.
+        public bool? QuizPassed { get; set; }
+        public int QuizAttempts { get; set; }
+
+        // A new deadline the teacher gave this student.
+        public DateTime? ExtendedUntil { get; set; }
     }
 
     public class TargetSubmissionsDto
@@ -153,6 +173,90 @@ namespace ELearning.Shared.DTOs.Exams
         // Only after approval.
         public decimal? Score { get; set; }
         public int MaxScore { get; set; }
+
+        public QuizStatusDto? Quiz { get; set; }
+
+        // Set when this homework waits for the quiz of an earlier homework (E7).
+        public LockDto? LockedBy { get; set; }
+    }
+
+    // The quiz after the homework, as the student sees it.
+    public class QuizStatusDto
+    {
+        public int QuestionCount { get; set; }
+        public int PassPercent { get; set; }
+        public int MaxAttempts { get; set; }
+        public int AttemptsUsed { get; set; }
+        public bool Passed { get; set; }
+        // The best try so far, as a percentage.
+        public int? BestPercent { get; set; }
+        // True when the student may start (or continue) a try now.
+        public bool CanTry { get; set; }
+    }
+
+    public class LockDto
+    {
+        public int TargetId { get; set; }
+        public string Title { get; set; } = default!;
+    }
+
+    // ---------- The quiz ----------
+
+    public class QuizQuestionDto
+    {
+        public int QuestionId { get; set; }
+        public QuestionKind Type { get; set; }
+        public string Text { get; set; } = default!;
+        public int? ImageId { get; set; }
+        public List<string> Choices { get; set; } = [];
+
+        // Filled only in the result.
+        public int? ChoiceNumber { get; set; }
+        public bool? TrueFalse { get; set; }
+        public int? CorrectChoiceNumber { get; set; }
+        public bool? CorrectAnswer { get; set; }
+        public bool? IsCorrect { get; set; }
+    }
+
+    public class QuizDto
+    {
+        public int AttemptId { get; set; }
+        public int AttemptNumber { get; set; }
+        public int MaxAttempts { get; set; }
+        public int PassPercent { get; set; }
+        public List<QuizQuestionDto> Questions { get; set; } = [];
+    }
+
+    public class QuizAnswerDto
+    {
+        public int QuestionId { get; set; }
+
+        [Range(1, 6)]
+        public int? ChoiceNumber { get; set; }
+        public bool? TrueFalse { get; set; }
+    }
+
+    public class FinishQuizRequest
+    {
+        [MaxLength(30)]
+        public List<QuizAnswerDto> Answers { get; set; } = [];
+    }
+
+    public class QuizResultDto
+    {
+        public int AttemptNumber { get; set; }
+        public int Score { get; set; }
+        public int MaxScore { get; set; }
+        public bool Passed { get; set; }
+        public int AttemptsLeft { get; set; }
+        public List<QuizQuestionDto> Questions { get; set; } = [];
+    }
+
+    public class ReopenRequest
+    {
+        // The new deadline, counted from now.
+        [Range(1, 168)]
+        public int Hours { get; set; } = 24;
     }
 
     // A question as the student sees it: never the right answer before approval.
@@ -186,6 +290,8 @@ namespace ELearning.Shared.DTOs.Exams
         public bool CanAnswer { get; set; }
         public decimal? Score { get; set; }
         public int MaxScore { get; set; }
+        public QuizStatusDto? Quiz { get; set; }
+        public LockDto? LockedBy { get; set; }
         public List<MyQuestionDto> Questions { get; set; } = [];
     }
 

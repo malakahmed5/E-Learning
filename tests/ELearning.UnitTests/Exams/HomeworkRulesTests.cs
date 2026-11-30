@@ -60,6 +60,48 @@ namespace ELearning.UnitTests.Exams
             Assert.Equal(3.5m, HomeworkRules.Total([2m, 1.5m]));
         }
 
+        // ---------- The quiz after the homework (E7) ----------
+
+        [Fact]
+        public void A_new_try_takes_questions_not_used_before_when_the_bank_has_enough()
+        {
+            var candidates = Enumerable.Range(1, 10).ToList();
+            var used = new HashSet<int> { 1, 2, 3, 4, 5 };
+
+            var picked = HomeworkRules.PickQuiz(candidates, 5, used, new Random(7));
+
+            Assert.Equal(5, picked.Count);
+            Assert.All(picked, id => Assert.DoesNotContain(id, used));
+            Assert.Equal(5, picked.Distinct().Count());
+        }
+
+        [Fact]
+        public void When_the_bank_is_small_used_questions_fill_the_rest_without_repeating_in_one_try()
+        {
+            var picked = HomeworkRules.PickQuiz([1, 2, 3, 4], 3, new HashSet<int> { 1, 2, 3 }, new Random(1));
+
+            Assert.Equal(3, picked.Count);
+            Assert.Equal(4, picked[0]); // the only fresh one comes first
+            Assert.Equal(3, picked.Distinct().Count());
+        }
+
+        [Fact]
+        public void A_quiz_asks_for_at_most_the_questions_that_exist()
+        {
+            Assert.Equal(2, HomeworkRules.PickQuiz([8, 9], 5, new HashSet<int>(), new Random(3)).Count);
+        }
+
+        [Theory]
+        [InlineData(3, 5, 60, true)]   // exactly the pass mark
+        [InlineData(2, 5, 60, false)]
+        [InlineData(5, 5, 100, true)]
+        [InlineData(0, 5, 0, true)]    // pass mark 0: everyone passes
+        [InlineData(0, 0, 50, false)]  // no questions: never "passed"
+        public void The_pass_mark_is_a_share_of_the_right_answers(int score, int max, int passPercent, bool passed)
+        {
+            Assert.Equal(passed, HomeworkRules.QuizPassed(score, max, passPercent));
+        }
+
         [Theory]
         [InlineData(-1, null, StudentHomeworkState.Upcoming)]
         [InlineData(1, null, StudentHomeworkState.Open)]

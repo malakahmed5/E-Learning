@@ -279,7 +279,7 @@ export interface RedeemResult {
 
 export type AttendanceStatus = "Present" | "Late" | "Absent" | "MadeUp";
 export type PaymentMode = "PerMonth" | "PerLesson";
-export type BoardFilter = "Unpaid" | "AbsentThisWeek" | "NotDone";
+export type BoardFilter = "Unpaid" | "AbsentThisWeek" | "NotDone" | "MissedHomework";
 
 export interface AttendanceCell {
   // "2026-11-21"
@@ -297,6 +297,15 @@ export interface BoardRow {
   // Teachers paid per lesson: the paid lesson dates of this month.
   paidLessonDates: string[];
   doneColumnIds: number[];
+  // The homework of each lesson that has one (staff with the "Exams" permission).
+  homework: BoardHomeworkCell[];
+}
+
+export interface BoardHomeworkCell {
+  date: string;
+  state: "Upcoming" | "Open" | "Submitted" | "Approved" | "Missed";
+  score: number | null;
+  maxScore: number;
 }
 
 export interface Board {
@@ -304,6 +313,7 @@ export interface Board {
   canMarkAttendance: boolean;
   canSeePayments: boolean;
   canUseColumns: boolean;
+  canSeeHomework: boolean;
   paymentMode: PaymentMode;
   // Students of other groups who made up a lesson in this group this month.
   guests: BoardGuest[];
@@ -573,6 +583,9 @@ export interface Homework {
   closeHoursBefore: number;
   questionCount: number;
   maxScore: number;
+  quizQuestionCount: number;
+  quizPassPercent: number;
+  quizMaxAttempts: number;
   createdAt: string;
   targets: HomeworkTarget[];
 }
@@ -583,6 +596,9 @@ export interface HomeworkInput {
   groupIds: number[];
   closeHoursBefore: number;
   questionIds: number[];
+  quizQuestionCount: number;
+  quizPassPercent: number;
+  quizMaxAttempts: number;
 }
 
 export interface SubmissionRow {
@@ -594,6 +610,9 @@ export interface SubmissionRow {
   score: number | null;
   maxScore: number;
   ungraded: number;
+  quizPassed: boolean | null;
+  quizAttempts: number;
+  extendedUntil: string | null;
 }
 
 export interface TargetSubmissions {
@@ -648,6 +667,53 @@ export interface MyHomeworkItem {
   answered: number;
   score: number | null;
   maxScore: number;
+  quiz: QuizStatus | null;
+  lockedBy: HomeworkLock | null;
+}
+
+export interface QuizStatus {
+  questionCount: number;
+  passPercent: number;
+  maxAttempts: number;
+  attemptsUsed: number;
+  passed: boolean;
+  bestPercent: number | null;
+  canTry: boolean;
+}
+
+export interface HomeworkLock {
+  targetId: number;
+  title: string;
+}
+
+export interface QuizQuestion {
+  questionId: number;
+  type: QuestionKind;
+  text: string;
+  imageId: number | null;
+  choices: string[];
+  choiceNumber: number | null;
+  trueFalse: boolean | null;
+  correctChoiceNumber: number | null;
+  correctAnswer: boolean | null;
+  isCorrect: boolean | null;
+}
+
+export interface Quiz {
+  attemptId: number;
+  attemptNumber: number;
+  maxAttempts: number;
+  passPercent: number;
+  questions: QuizQuestion[];
+}
+
+export interface QuizResult {
+  attemptNumber: number;
+  score: number;
+  maxScore: number;
+  passed: boolean;
+  attemptsLeft: number;
+  questions: QuizQuestion[];
 }
 
 export interface MyQuestion {
@@ -675,6 +741,8 @@ export interface MyHomework {
   canAnswer: boolean;
   score: number | null;
   maxScore: number;
+  quiz: QuizStatus | null;
+  lockedBy: HomeworkLock | null;
   questions: MyQuestion[];
 }
 

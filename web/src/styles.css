@@ -2673,3 +2673,55 @@ html[dir="rtl"] .board-table .board-name {
 .submit-bar .btn {
   min-width: 220px;
 }
+
+/* Homework under a lesson on the board */
+.cell-homework {
+  display: block;
+  margin-top: 4px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hw-open {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.hw-submitted,
+.hw-approved {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.hw-missed {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* The quiz after the homework, and the reminder */
+.quiz-card {
+  border: 1.5px solid var(--color-primary-tint);
+}
+
+.reminder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lock-note {
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+/* Same height whether the "save answer" button shows or not, so the page never jumps. */
+.answer-save-row {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}

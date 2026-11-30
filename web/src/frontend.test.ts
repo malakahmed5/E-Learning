@@ -131,7 +131,7 @@ import {
 } from "./pages/teacher/boardLogic";
 
 function boardRow(attendance: BoardRow["attendance"] = []): BoardRow {
-  return { studentId: 1, fullName: "Mona", phoneNumber: "01000000001", attendance, isPaid: false, paidLessonDates: [], doneColumnIds: [] };
+  return { studentId: 1, fullName: "Mona", phoneNumber: "01000000001", attendance, isPaid: false, paidLessonDates: [], doneColumnIds: [], homework: [] };
 }
 
 describe("monthly board", () => {

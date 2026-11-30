@@ -3,6 +3,8 @@
 
 import { apiBlobUrl, apiRequest, apiUpload } from "./client";
 import type {
+  Quiz,
+  QuizResult,
   AnswerInput,
   Homework,
   HomeworkInput,
@@ -631,4 +633,22 @@ export function uploadAnswerPhoto(file: File) {
   const form = new FormData();
   form.append("file", file);
   return apiUpload<{ id: number }>("/api/my/homework/photos", form, "POST");
+}
+
+// ---------- Module 5, phase 2b: quiz, reopening ----------
+
+export function reopenHomework(targetId: number, studentId: number, hours: number) {
+  return apiRequest<TargetSubmissions>(`/api/homework/targets/${targetId}/students/${studentId}/reopen`, { method: "POST", body: { hours } });
+}
+
+export function resetQuiz(submissionId: number) {
+  return apiRequest<TargetSubmissions>(`/api/homework/submissions/${submissionId}/quiz/reset`, { method: "POST" });
+}
+
+export function startQuiz(targetId: number) {
+  return apiRequest<Quiz>(`/api/my/homework/${targetId}/quiz`, { method: "POST" });
+}
+
+export function finishQuiz(targetId: number, attemptId: number, answers: { questionId: number; choiceNumber: number | null; trueFalse: boolean | null }[]) {
+  return apiRequest<QuizResult>(`/api/my/homework/${targetId}/quiz/${attemptId}/finish`, { method: "POST", body: { answers } });
 }

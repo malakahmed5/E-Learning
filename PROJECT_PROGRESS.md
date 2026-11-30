@@ -32,7 +32,7 @@ Last updated: 2026-11-30
 | 2 | Teacher management: centers, groups, schedules, students, assistants, audit log | 1 | COMPLETE |
 | 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
 | 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
-| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phase 1 (question bank) and phase 2a (homework) built |
+| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phases 1 (question bank) and 2 (homework, quiz, lock, board) built; phase 3 (exams) next |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | NOT STARTED |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
@@ -249,6 +249,17 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 5, phase 2b (2026-11-30): quiz after homework, lock, reopening, board, reminder — IMPLEMENTED
+
+- Teacher database migration `HomeworkQuizAndReopen`: homework_extensions (a new deadline per student and lesson), quiz_attempts (unique per hand-in and try number), quiz_attempt_questions.
+- Quiz (E7): set per homework (questions 0–30, pass %, tries 1–10). Checked at creation: enough multiple choice / true-false questions in the homework's chapters, not counting the homework's own. Opens after the hand-in; each try draws questions not used in earlier tries first; an unfinished try continues with the same questions; graded at once; right answers only in the result.
+- Lock (E7): a handed-in homework whose quiz is not passed locks the group's next homework (answers and hand-in refused with `Homework.LockedByQuiz`; the page links to the quiz). A missed homework does not lock (it already counts as zero).
+- Staff (E14): reopen a missed homework for one student for N hours (1–168); start the quiz tries over. Hand-ins table shows the quiz result and own deadlines.
+- Board (E13): each lesson shows its homework (open, handed in, graded score, not handed in = 0) for staff with "Exams"; filter "MissedHomework". Hidden (and the filter refused) without the permission.
+- Reminder (E15): the student's home shows homework closing within 6 hours and quizzes still to pass.
+- Not done: mock server support for homework (the mock board sends an empty homework list).
+- Tests: unit 141 (+8: quiz picking, pass mark), integration `HomeworkQuizTests.cs` (5, passed; whole suite 241 passed), browser 39 passed, browser `web/e2e/08-quiz-and-lock.spec.ts` (2).
+
 ## Module 5, phase 2a (2026-11-30): homework — IMPLEMENTED
 
 - Teacher database migration `Homework`: homeworks, homework_questions (marks copied from the bank), homework_targets (one per group and lesson; unique per group + lesson date), homework_submissions (one per student and lesson), homework_answers (one per question), answer_photos.

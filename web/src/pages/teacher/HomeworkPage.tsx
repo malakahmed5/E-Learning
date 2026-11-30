@@ -92,6 +92,12 @@ export function HomeworkPage() {
               <p className="muted small">
                 {t(`grade.${item.gradeLevel}` as TranslationKey)} · {t("homework.questionCount", { count: String(item.questionCount) })} ·{" "}
                 {t("homework.maxScore", { score: String(item.maxScore) })}
+                {item.quizQuestionCount > 0 && (
+                  <>
+                    {" "}
+                    · {t("homework.quizSummary", { count: String(item.quizQuestionCount), pass: String(item.quizPassPercent), tries: String(item.quizMaxAttempts) })}
+                  </>
+                )}
               </p>
               <div className="table-wrap">
                 <table className="table">
@@ -166,6 +172,9 @@ function NewHomeworkDialog({ groups, onClose, onCreated }: { groups: Group[]; on
   const [title, setTitle] = useState("");
   const [lessonDate, setLessonDate] = useState(egyptToday());
   const [closeHours, setCloseHours] = useState("2");
+  const [quizCount, setQuizCount] = useState("0");
+  const [quizPass, setQuizPass] = useState("50");
+  const [quizTries, setQuizTries] = useState("3");
   const [groupIds, setGroupIds] = useState<number[]>([]);
   const [questionIds, setQuestionIds] = useState<number[]>([]);
   const [chapterId, setChapterId] = useState<number | null>(null);
@@ -208,7 +217,16 @@ function NewHomeworkDialog({ groups, onClose, onCreated }: { groups: Group[]; on
     setBusy(true);
     setError(null);
     try {
-      await api.createHomework({ title: title.trim(), lessonDate, groupIds, closeHoursBefore: Number(closeHours) || 0, questionIds });
+      await api.createHomework({
+        title: title.trim(),
+        lessonDate,
+        groupIds,
+        closeHoursBefore: Number(closeHours) || 0,
+        questionIds,
+        quizQuestionCount: Number(quizCount) || 0,
+        quizPassPercent: Number(quizPass) || 0,
+        quizMaxAttempts: Number(quizTries) || 1,
+      });
       onCreated();
     } catch (problem) {
       setError(errorMessage(problem));
@@ -272,6 +290,16 @@ function NewHomeworkDialog({ groups, onClose, onCreated }: { groups: Group[]; on
               </ul>
             </>
           )}
+        </fieldset>
+
+        <fieldset className="choices-editor">
+          <legend>{t("homework.quiz")}</legend>
+          <p className="field-hint">{t("homework.quizHelp")}</p>
+          <div className="form-row">
+            <Field label={t("homework.quizCount")} type="number" inputMode="numeric" min={0} max={30} value={quizCount} onChange={(event) => setQuizCount(event.target.value)} hint={t("homework.quizCountHint")} />
+            <Field label={t("homework.quizPass")} type="number" inputMode="numeric" min={0} max={100} value={quizPass} onChange={(event) => setQuizPass(event.target.value)} disabled={Number(quizCount) === 0} />
+            <Field label={t("homework.quizTries")} type="number" inputMode="numeric" min={1} max={10} value={quizTries} onChange={(event) => setQuizTries(event.target.value)} disabled={Number(quizCount) === 0} />
+          </div>
         </fieldset>
 
         <div className="dialog-footer">

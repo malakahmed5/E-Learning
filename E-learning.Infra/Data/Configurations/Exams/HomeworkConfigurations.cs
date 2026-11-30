@@ -81,4 +81,35 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
             builder.HasIndex(p => p.StudentId);
         }
     }
+
+    public class HomeworkExtensionConfiguration : IEntityTypeConfiguration<HomeworkExtension>
+    {
+        public void Configure(EntityTypeBuilder<HomeworkExtension> builder)
+        {
+            builder.HasOne(e => e.Target).WithMany().HasForeignKey(e => e.TargetId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(e => e.Student).WithMany().HasForeignKey(e => e.StudentId).OnDelete(DeleteBehavior.Restrict);
+            // One new deadline per student and lesson (reopening again moves it).
+            builder.HasIndex(e => new { e.TargetId, e.StudentId }).IsUnique();
+        }
+    }
+
+    public class QuizAttemptConfiguration : IEntityTypeConfiguration<QuizAttempt>
+    {
+        public void Configure(EntityTypeBuilder<QuizAttempt> builder)
+        {
+            builder.HasOne(a => a.Submission).WithMany(s => s.QuizAttempts).HasForeignKey(a => a.SubmissionId).OnDelete(DeleteBehavior.Cascade);
+            // Two quizzes started at the same moment cannot both be try number 2.
+            builder.HasIndex(a => new { a.SubmissionId, a.AttemptNumber }).IsUnique();
+        }
+    }
+
+    public class QuizAttemptQuestionConfiguration : IEntityTypeConfiguration<QuizAttemptQuestion>
+    {
+        public void Configure(EntityTypeBuilder<QuizAttemptQuestion> builder)
+        {
+            builder.HasOne(q => q.Attempt).WithMany(a => a.Questions).HasForeignKey(q => q.AttemptId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(q => q.Question).WithMany().HasForeignKey(q => q.QuestionId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasIndex(q => new { q.AttemptId, q.QuestionId }).IsUnique();
+        }
+    }
 }

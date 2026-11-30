@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import * as api from "../../api/endpoints";
-import type { AnswerReview, HomeworkState, SubmissionReview } from "../../api/types";
+import type { AnswerReview, HomeworkState, SubmissionReview, SubmissionRow } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { AppLayout, PageHeader } from "../../components/layouts";
 import { AuthImage, MathText, QuestionPicture } from "../../components/MathText";
 import { useLoad } from "../../components/shared";
-import { Alert, Button, Dialog, EmptyState, ErrorState, SkeletonRows, Toast } from "../../components/ui";
+import { Alert, Button, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/ar";
 import { teacherNavItems } from "./teacherNav";
@@ -23,6 +23,8 @@ export function HomeworkSubmissionsPage() {
   const { session } = useAuth();
   const targetId = Number(useParams().targetId);
   const [reviewing, setReviewing] = useState<number | null>(null);
+  const [reopening, setReopening] = useState<SubmissionRow | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
 
@@ -47,6 +49,7 @@ export function HomeworkSubmissionsPage() {
       />
 
       <section className="card">
+        {actionError && <Alert>{actionError}</Alert>}
         {data.error !== null && <ErrorState message={errorMessage(data.error)} onRetry={data.reload} />}
         {data.error === null && info === null && <SkeletonRows />}
         {info !== null && info.rows.length === 0 && <EmptyState message={t("homework.noStudents")} />}
@@ -58,6 +61,7 @@ export function HomeworkSubmissionsPage() {
                   <th scope="col">{t("students.name")}</th>
                   <th scope="col">{t("homework.stateLabel")}</th>
                   <th scope="col">{t("homework.score")}</th>
+                  <th scope="col">{t("homework.quiz")}</th>
                   <th scope="col">{t("common.actions")}</th>
                 </tr>
               </thead>
@@ -74,6 +78,39 @@ export function HomeworkSubmissionsPage() {
                     </td>
                     <td>{row.score !== null ? `${row.score} / ${row.maxScore}` : row.state === "Missed" ? `0 / ${row.maxScore}` : "—"}</td>
                     <td>
+                      {row.quizPassed === null ? (
+                        "—"
+                      ) : (
+                        <span className={row.quizPassed ? "badge badge-success" : "badge badge-danger"}>
+                          {row.quizPassed ? t("homework.quizPassed") : t("homework.quizFailed", { count: String(row.quizAttempts) })}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {row.extendedUntil && <div className="muted small">{t("homework.extendedUntil", { time: formatDateTime(row.extendedUntil) })}</div>}
+                      {(row.state === "Missed" || (row.state === "Open" && row.extendedUntil)) && (
+                        <Button variant="ghost" onClick={() => setReopening(row)} aria-label={t("homework.reopenFor", { name: row.studentName })}>
+                          {t("homework.reopen")}
+                        </Button>
+                      )}
+                      {row.submissionId !== null && row.quizPassed === false && (
+                        <Button
+                          variant="ghost"
+                          aria-label={t("homework.resetQuizFor", { name: row.studentName })}
+                          onClick={async () => {
+                            setActionError(null);
+                            try {
+                              await api.resetQuiz(row.submissionId!);
+                              setToast(t("homework.quizResetDone"));
+                              data.reload();
+                            } catch (problem) {
+                              setActionError(errorMessage(problem));
+                            }
+                          }}
+                        >
+                          {t("homework.resetQuiz")}
+                        </Button>
+                      )}
                       {row.submissionId !== null && (row.state === "Submitted" || row.state === "Approved") && (
                         <Button variant="ghost" onClick={() => setReviewing(row.submissionId)} aria-label={t("homework.reviewOf", { name: row.studentName })}>
                           {row.state === "Submitted" ? t("homework.grade") : t("homework.view")}
@@ -98,8 +135,62 @@ export function HomeworkSubmissionsPage() {
           }}
         />
       )}
+      {reopening !== null && (
+        <ReopenDialog
+          targetId={targetId}
+          row={reopening}
+          onClose={() => setReopening(null)}
+          onDone={() => {
+            setReopening(null);
+            setToast(t("homework.reopened"));
+            data.reload();
+          }}
+        />
+      )}
       <Toast message={toast} onDone={clearToast} />
     </AppLayout>
+  );
+}
+
+// E14: a new deadline for one student (for example, with an excuse).
+function ReopenDialog({ targetId, row, onClose, onDone }: { targetId: number; row: SubmissionRow; onClose: () => void; onDone: () => void }) {
+  const { t, errorMessage } = useI18n();
+  const [hours, setHours] = useState("24");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.reopenHomework(targetId, row.studentId, Number(hours) || 24);
+      onDone();
+    } catch (problem) {
+      setError(errorMessage(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      title={t("homework.reopenFor", { name: row.studentName })}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {t("common.cancel")}
+          </Button>
+          <Button busy={busy} onClick={save}>
+            {t("homework.reopen")}
+          </Button>
+        </>
+      }
+    >
+      {error && <Alert>{error}</Alert>}
+      <p className="muted small">{t("homework.reopenHelp")}</p>
+      <Field label={t("homework.reopenHours")} type="number" inputMode="numeric" min={1} max={168} value={hours} onChange={(event) => setHours(event.target.value)} />
+    </Dialog>
   );
 }
 

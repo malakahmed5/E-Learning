@@ -464,11 +464,12 @@ export function createHandler(state = createState()) {
         attendance: dates.filter((d) => state.attendance[`${s.id}|${d}`]).map((d) => ({ date: d, status: state.attendance[`${s.id}|${d}`] })),
         isPaid: can("Payments") && Boolean(state.paid[`${s.id}|${year}-${month}`]), paidLessonDates: [],
         doneColumnIds: can("ExtraColumns") ? state.columns.filter((c) => state.marks[`${s.id}|${c.id}`]).map((c) => c.id) : [],
+        homework: [],
       }));
       const total = rows.length;
       if (filter === "Unpaid") rows = rows.filter((r) => !r.isPaid);
       return send(res, 200, {
-        canMarkAttendance: can("Attendance"), canSeePayments: can("Payments"), canUseColumns: can("ExtraColumns"), paymentMode: state.paymentMode, guests: [],
+        canMarkAttendance: can("Attendance"), canSeePayments: can("Payments"), canUseColumns: can("ExtraColumns"), canSeeHomework: false, paymentMode: state.paymentMode, guests: [],
         groupId: group.id, groupName: group.name, gradeLevel: group.gradeLevel, year, month, today: today(), lessonDates: dates,
         columns: can("ExtraColumns") ? state.columns.filter((c) => !c.isArchived).map((c) => ({ id: c.id, name: c.name })) : [], totalStudents: total, rows,
       });

@@ -47,6 +47,9 @@ namespace ELearning.Core.Contracts
         DbSet<HomeworkSubmission> HomeworkSubmissions { get; }
         DbSet<HomeworkAnswer> HomeworkAnswers { get; }
         DbSet<AnswerPhoto> AnswerPhotos { get; }
+        DbSet<HomeworkExtension> HomeworkExtensions { get; }
+        DbSet<QuizAttempt> QuizAttempts { get; }
+        DbSet<QuizAttemptQuestion> QuizAttemptQuestions { get; }
 
         DbSet<AuditLog> AuditLogs { get; }
 

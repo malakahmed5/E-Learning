@@ -46,6 +46,10 @@ namespace ELearning.Services.Abstraction
         Task<Result<SubmissionReviewDto>> GradeAnswerAsync(int answerId, decimal points);
         Task<Result<SubmissionReviewDto>> ApproveAsync(int submissionId);
         Task<Result<QuestionImageFile>> GetPhotoAsync(int photoId);
+
+        // E14: a new deadline for one student who missed it, and a fresh start of the quiz tries.
+        Task<Result<TargetSubmissionsDto>> ReopenAsync(int targetId, int studentId, int hours);
+        Task<Result<TargetSubmissionsDto>> ResetQuizAsync(int submissionId);
     }
 
     // Module 5, phase 2: homework (student side). Only the student's own group and own answers.
@@ -58,5 +62,9 @@ namespace ELearning.Services.Abstraction
         Task<Result<UploadedImageDto>> SavePhotoAsync(byte[] data);
         Task<Result<QuestionImageFile>> GetPhotoAsync(int photoId);
         Task<Result<QuestionImageFile>> GetQuestionImageAsync(int targetId, int imageId);
+
+        // The quiz after the homework (E7).
+        Task<Result<QuizDto>> StartQuizAsync(int targetId);
+        Task<Result<QuizResultDto>> FinishQuizAsync(int targetId, int attemptId, FinishQuizRequest request);
     }
 }

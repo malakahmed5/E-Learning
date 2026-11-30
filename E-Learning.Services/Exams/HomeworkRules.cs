@@ -43,6 +43,21 @@ namespace ELearning.Services.Exams
             return StudentHomeworkState.Open;
         }
 
+        // Picks the questions of one quiz try (E7): different on each try when the bank allows it.
+        // Questions never used in an earlier try come first; only when there are not enough, used ones fill the rest.
+        public static List<int> PickQuiz(IReadOnlyCollection<int> candidates, int count, IReadOnlySet<int> usedBefore, Random random)
+        {
+            var fresh = candidates.Where(id => !usedBefore.Contains(id)).OrderBy(_ => random.Next()).ToList();
+            var used = candidates.Where(usedBefore.Contains).OrderBy(_ => random.Next()).ToList();
+            return fresh.Concat(used).Take(count).ToList();
+        }
+
+        // Passed when the share of right answers reaches the teacher's pass mark.
+        public static bool QuizPassed(int score, int maxScore, int passPercent)
+        {
+            return maxScore > 0 && score * 100 >= passPercent * maxScore;
+        }
+
         // The total, once every answer has a grade; null while some answer still waits for a person.
         public static decimal? Total(IEnumerable<decimal?> awarded)
         {

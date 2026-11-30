@@ -24,6 +24,8 @@ import { MakeUpDialog, ScanDialog } from "./boardDialogs";
 import { GRADE_LEVELS, can, teacherNavItems } from "./teacherNav";
 
 const STATUS_SYMBOL: Record<AttendanceStatus, string> = { Present: "✓", Late: "⏱", Absent: "✗", MadeUp: "↺" };
+// Homework under a lesson: open, handed in, graded (the score), or not handed in.
+const HOMEWORK_SYMBOL: Record<string, string> = { Open: "و…", Submitted: "و✓", Approved: "و✓", Missed: "و✗" };
 
 // The filter box holds one text value: "", "Unpaid", "AbsentThisWeek" or "NotDone:<column id>".
 function readFilter(value: string): { filter: BoardFilter | null; columnId: number | null } {
@@ -288,6 +290,7 @@ export function BoardPage() {
               <option value="">{t("board.filter.all")}</option>
               {data?.canSeePayments !== false && <option value="Unpaid">{t("board.filter.Unpaid")}</option>}
               <option value="AbsentThisWeek">{t("board.filter.AbsentThisWeek")}</option>
+              {data?.canSeeHomework && <option value="MissedHomework">{t("board.filter.MissedHomework")}</option>}
               {(data?.columns ?? []).map((column) => (
                 <option key={column.id} value={`NotDone:${column.id}`}>
                   {t("board.filter.NotDone", { column: column.name })}
@@ -375,6 +378,16 @@ export function BoardPage() {
                               >
                                 {status ? STATUS_SYMBOL[status] : "·"}
                               </button>
+                              {(() => {
+                                const homework = row.homework.find((cell) => cell.date === date);
+                                if (!homework || homework.state === "Upcoming") return null;
+                                const label = t(`homework.state.${homework.state}` as TranslationKey);
+                                return (
+                                  <span className={`cell-homework hw-${homework.state.toLowerCase()}`} title={`${t("board.homework")}: ${label}`} aria-label={t("board.homeworkLabel", { name: row.fullName, state: label })}>
+                                    {homework.score !== null ? `${homework.score}/${homework.maxScore}` : HOMEWORK_SYMBOL[homework.state]}
+                                  </span>
+                                );
+                              })()}
                               {showLessonPaid && (
                                 <button
                                   type="button"
