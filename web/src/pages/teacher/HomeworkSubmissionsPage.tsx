@@ -259,7 +259,7 @@ function ReviewDialog({ submissionId, onClose, onChanged }: { submissionId: numb
   );
 }
 
-function ReviewItem({ number, answer, busy, onGrade }: { number: number; answer: AnswerReview; busy: boolean; onGrade: (points: number) => void }) {
+export function ReviewItem({ number, answer, busy, onGrade }: { number: number; answer: AnswerReview; busy: boolean; onGrade: (points: number) => void }) {
   const { t } = useI18n();
   const [points, setPoints] = useState(answer.awardedPoints !== null ? String(answer.awardedPoints) : "");
 

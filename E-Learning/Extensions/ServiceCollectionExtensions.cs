@@ -207,6 +207,8 @@ namespace ELearning.API.Extensions
             services.AddScoped<IQuestionBankService, ELearning.Services.Exams.QuestionBankService>();
             services.AddScoped<IHomeworkService, ELearning.Services.Exams.HomeworkService>();
             services.AddScoped<IMyHomeworkService, ELearning.Services.Exams.MyHomeworkService>();
+            services.AddScoped<IExamService, ELearning.Services.Exams.ExamService>();
+            services.AddScoped<IMyExamService, ELearning.Services.Exams.MyExamService>();
 
             // Subscription codes.
             services.AddScoped<CodeRedeemer>();

@@ -752,3 +752,149 @@ export interface AnswerInput {
   text?: string | null;
   photoId?: number | null;
 }
+
+// ---------- Module 5, phase 3: online exams ----------
+
+export type ExamTimingKind = "FixedTime" | "Window";
+export type ExamPhase = "Upcoming" | "Running" | "Ended";
+
+export interface ExamQuestionInput {
+  questionId: number;
+  points: number | null;
+}
+
+export interface ExamRuleInput {
+  chapterId: number;
+  topicId: number | null;
+  difficulty: Difficulty;
+  count: number;
+  pointsEach: number;
+}
+
+export interface ExamInput {
+  title: string;
+  groupIds: number[];
+  timing: ExamTimingKind;
+  startsAt: string;
+  endsAt: string | null;
+  durationMinutes: number;
+  maxAttempts: number;
+  shuffleQuestions: boolean;
+  shuffleChoices: boolean;
+  questions: ExamQuestionInput[];
+  rules: ExamRuleInput[];
+}
+
+export interface Exam {
+  id: number;
+  title: string;
+  gradeLevel: number;
+  timing: ExamTimingKind;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  maxAttempts: number;
+  shuffleQuestions: boolean;
+  shuffleChoices: boolean;
+  randomQuestions: boolean;
+  questionCount: number;
+  maxScore: number;
+  phase: ExamPhase;
+  groups: { groupId: number; groupName: string }[];
+  students: number;
+  submitted: number;
+  waiting: number;
+}
+
+export interface ExamResultRow {
+  studentId: number;
+  studentName: string;
+  groupName: string;
+  state: HomeworkState;
+  attemptId: number | null;
+  attempts: number;
+  score: number | null;
+  maxScore: number;
+  ungraded: number;
+  leftPageCount: number;
+  timedOut: boolean;
+}
+
+export interface ExamResults {
+  exam: Exam;
+  rows: ExamResultRow[];
+}
+
+export interface AttemptReview {
+  attemptId: number;
+  examId: number;
+  title: string;
+  studentName: string;
+  attemptNumber: number;
+  state: HomeworkState;
+  startedAt: string;
+  submittedAt: string | null;
+  timedOut: boolean;
+  score: number | null;
+  maxScore: number;
+  leftPageCount: number;
+  leftAt: string[];
+  answers: AnswerReview[];
+}
+
+export interface HonourEntry {
+  rank: number;
+  studentName: string;
+  score: number;
+  maxScore: number;
+}
+
+export interface MyExamItem {
+  examId: number;
+  title: string;
+  timing: ExamTimingKind;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  questionCount: number;
+  maxScore: number;
+  state: HomeworkState;
+  attemptsUsed: number;
+  maxAttempts: number;
+  canStart: boolean;
+  openAttemptId: number | null;
+  lastAttemptId: number | null;
+  bestScore: number | null;
+}
+
+export interface ExamSessionQuestion {
+  questionId: number;
+  type: QuestionKind;
+  text: string;
+  imageId: number | null;
+  points: number;
+  choices: { number: number; text: string }[];
+  choiceNumber: number | null;
+  trueFalse: boolean | null;
+  answerText: string | null;
+  photoId: number | null;
+  correctChoiceNumber: number | null;
+  correctAnswer: boolean | null;
+  modelAnswer: string | null;
+  awardedPoints: number | null;
+}
+
+export interface ExamSession {
+  attemptId: number;
+  examId: number;
+  title: string;
+  attemptNumber: number;
+  maxAttempts: number;
+  state: HomeworkState;
+  canAnswer: boolean;
+  deadlineAt: string;
+  serverNow: string;
+  score: number | null;
+  maxScore: number;
+  questions: ExamSessionQuestion[];
+}

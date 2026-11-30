@@ -51,6 +51,14 @@ namespace ELearning.Core.Contracts
         DbSet<QuizAttempt> QuizAttempts { get; }
         DbSet<QuizAttemptQuestion> QuizAttemptQuestions { get; }
 
+        DbSet<Exam> Exams { get; }
+        DbSet<ExamQuestion> ExamQuestions { get; }
+        DbSet<ExamRule> ExamRules { get; }
+        DbSet<ExamGroup> ExamGroups { get; }
+        DbSet<ExamAttempt> ExamAttempts { get; }
+        DbSet<ExamAttemptQuestion> ExamAttemptQuestions { get; }
+        DbSet<ExamPageEvent> ExamPageEvents { get; }
+
         DbSet<AuditLog> AuditLogs { get; }
 
         // Used to forget prepared changes after a failed save, so the work can be tried again.

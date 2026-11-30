@@ -56,6 +56,14 @@ namespace ELearning.Infrastructure.Data.DbContexts
         public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
         public DbSet<QuizAttemptQuestion> QuizAttemptQuestions => Set<QuizAttemptQuestion>();
 
+        public DbSet<Exam> Exams => Set<Exam>();
+        public DbSet<ExamQuestion> ExamQuestions => Set<ExamQuestion>();
+        public DbSet<ExamRule> ExamRules => Set<ExamRule>();
+        public DbSet<ExamGroup> ExamGroups => Set<ExamGroup>();
+        public DbSet<ExamAttempt> ExamAttempts => Set<ExamAttempt>();
+        public DbSet<ExamAttemptQuestion> ExamAttemptQuestions => Set<ExamAttemptQuestion>();
+        public DbSet<ExamPageEvent> ExamPageEvents => Set<ExamPageEvent>();
+
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         #endregion
 

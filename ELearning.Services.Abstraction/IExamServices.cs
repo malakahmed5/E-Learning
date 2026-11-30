@@ -67,4 +67,30 @@ namespace ELearning.Services.Abstraction
         Task<Result<QuizDto>> StartQuizAsync(int targetId);
         Task<Result<QuizResultDto>> FinishQuizAsync(int targetId, int attemptId, FinishQuizRequest request);
     }
+
+    // Module 5, phase 3: online exams, staff side. Teacher and assistants with the "Exams" permission.
+    public interface IExamService
+    {
+        Task<Result<ExamDto>> CreateAsync(CreateExamRequest request);
+        Task<List<ExamDto>> ListAsync(int? groupId);
+        Task<Result> DeleteAsync(int examId);
+        Task<Result<ExamResultsDto>> GetResultsAsync(int examId);
+        Task<Result<AttemptReviewDto>> GetAttemptAsync(int attemptId);
+        Task<Result<AttemptReviewDto>> GradeAnswerAsync(int answerId, decimal points);
+        Task<Result<AttemptReviewDto>> ApproveAsync(int attemptId);
+        Task<Result<List<HonourEntryDto>>> HonourBoardAsync(int examId);
+    }
+
+    // Module 5, phase 3: online exams, student side.
+    public interface IMyExamService
+    {
+        Task<Result<List<MyExamItemDto>>> ListAsync();
+        Task<Result<ExamSessionDto>> StartAsync(int examId);
+        Task<Result<ExamSessionDto>> GetAttemptAsync(int attemptId);
+        Task<Result<ExamSessionDto>> SaveAnswerAsync(int attemptId, int questionId, SaveAnswerRequest request);
+        Task<Result<ExamSessionDto>> SubmitAsync(int attemptId);
+        Task<Result> RecordPageEventAsync(int attemptId, bool left);
+        Task<Result<QuestionImageFile>> GetQuestionImageAsync(int attemptId, int imageId);
+        Task<Result<List<HonourEntryDto>>> HonourBoardAsync(int examId);
+    }
 }

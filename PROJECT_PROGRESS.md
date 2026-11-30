@@ -32,7 +32,7 @@ Last updated: 2026-11-30
 | 2 | Teacher management: centers, groups, schedules, students, assistants, audit log | 1 | COMPLETE |
 | 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
 | 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
-| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phases 1 (question bank) and 2 (homework, quiz, lock, board) built; phase 3 (exams) next |
+| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phases 1 (question bank), 2 (homework, quiz, lock, board) and 3a (online exams) built; 3b (Word/Excel import, PDF exam) next |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | NOT STARTED |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
@@ -249,6 +249,16 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 5, phase 3a (2026-11-30): online exams — IMPLEMENTED
+
+- Teacher database migration `Exams`: exams, exam_questions (fixed list), exam_rules (chapter/topic + difficulty + count + marks each), exam_groups, exam_attempts (unique per exam, student and attempt number), exam_attempt_questions (the student's own order and choice order, the answer and its grade), exam_page_events.
+- Timing (E8): fixed time (everyone ends together) or an open window (own duration from the start, never past the end); attempts 1–10. The server keeps the clock; an attempt whose time ran out is handed in with what was saved the first time anyone looks (`TimedOut`).
+- Anti-cheating (E10): question order and choice order shuffled per student (optional); with rules each student gets their own questions with the same difficulty mix (no repeats within an attempt); leaving the page (visibilitychange) is recorded with times, shown to the teacher. Choices are answered by their bank number, so a shuffled order never changes grading.
+- Grading and results (E11, E12): multiple choice / true-false graded at hand-in; written / photo graded by staff with the model answer; approval required; students see score and right answers only after approval. Results table: state, score, attempts, left-page count, timed out.
+- Honour board (E17): top 10 by best approved score; hidden students left out; equal scores share a place; students see it only after the exam ends.
+- Website: "الامتحانات" (create with fixed questions or rules; results page with grading dialog and honour board); student "امتحاناتي" on the home page and the exam page with a countdown from the server's clock.
+- Tests: unit 147 (+6), integration 249 (+8, `ExamTests.cs`), frontend 43, browser 01–09 + screenshots all passing (`web/e2e/09-exams.spec.ts`, 3 new).
+
 ## Module 5, phase 2b (2026-11-30): quiz after homework, lock, reopening, board, reminder — IMPLEMENTED
 
 - Teacher database migration `HomeworkQuizAndReopen`: homework_extensions (a new deadline per student and lesson), quiz_attempts (unique per hand-in and try number), quiz_attempt_questions.

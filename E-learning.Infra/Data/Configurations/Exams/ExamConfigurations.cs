@@ -1,0 +1,95 @@
+using ELearning.Core.Entities.Exams;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ELearning.Infrastructure.Data.Configurations.Exams
+{
+    public class ExamConfiguration : IEntityTypeConfiguration<Exam>
+    {
+        public void Configure(EntityTypeBuilder<Exam> builder)
+        {
+            builder.Property(e => e.Title).HasMaxLength(150).IsRequired();
+            builder.HasIndex(e => e.StartsAt);
+            builder.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_exams_grade_level", "grade_level BETWEEN 1 AND 6");
+                t.HasCheckConstraint("ck_exams_timing", "timing BETWEEN 1 AND 2");
+                t.HasCheckConstraint("ck_exams_window", "ends_at > starts_at");
+                t.HasCheckConstraint("ck_exams_duration", "duration_minutes BETWEEN 1 AND 600");
+                t.HasCheckConstraint("ck_exams_attempts", "max_attempts BETWEEN 1 AND 10");
+            });
+        }
+    }
+
+    public class ExamQuestionConfiguration : IEntityTypeConfiguration<ExamQuestion>
+    {
+        public void Configure(EntityTypeBuilder<ExamQuestion> builder)
+        {
+            builder.HasOne(q => q.Exam).WithMany(e => e.Questions).HasForeignKey(q => q.ExamId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(q => q.Question).WithMany().HasForeignKey(q => q.QuestionId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasIndex(q => new { q.ExamId, q.QuestionId }).IsUnique();
+            builder.ToTable(t => t.HasCheckConstraint("ck_exam_questions_points", "points BETWEEN 1 AND 100"));
+        }
+    }
+
+    public class ExamRuleConfiguration : IEntityTypeConfiguration<ExamRule>
+    {
+        public void Configure(EntityTypeBuilder<ExamRule> builder)
+        {
+            builder.HasOne(r => r.Exam).WithMany(e => e.Rules).HasForeignKey(r => r.ExamId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(r => r.Chapter).WithMany().HasForeignKey(r => r.ChapterId).OnDelete(DeleteBehavior.Restrict);
+            builder.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_exam_rules_count", "count BETWEEN 1 AND 50");
+                t.HasCheckConstraint("ck_exam_rules_points", "points_each BETWEEN 1 AND 100");
+                t.HasCheckConstraint("ck_exam_rules_difficulty", "difficulty BETWEEN 1 AND 3");
+            });
+        }
+    }
+
+    public class ExamGroupConfiguration : IEntityTypeConfiguration<ExamGroup>
+    {
+        public void Configure(EntityTypeBuilder<ExamGroup> builder)
+        {
+            builder.HasOne(g => g.Exam).WithMany(e => e.Groups).HasForeignKey(g => g.ExamId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(g => g.Group).WithMany().HasForeignKey(g => g.GroupId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasIndex(g => new { g.ExamId, g.GroupId }).IsUnique();
+        }
+    }
+
+    public class ExamAttemptConfiguration : IEntityTypeConfiguration<ExamAttempt>
+    {
+        public void Configure(EntityTypeBuilder<ExamAttempt> builder)
+        {
+            builder.Property(a => a.Score).HasPrecision(6, 2);
+            builder.HasOne(a => a.Exam).WithMany(e => e.Attempts).HasForeignKey(a => a.ExamId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne(a => a.Student).WithMany().HasForeignKey(a => a.StudentId).OnDelete(DeleteBehavior.Restrict);
+            // Two starts at the same moment (two tabs) cannot both be attempt number 1.
+            builder.HasIndex(a => new { a.ExamId, a.StudentId, a.AttemptNumber }).IsUnique();
+            builder.ToTable(t => t.HasCheckConstraint("ck_exam_attempts_status", "status BETWEEN 1 AND 3"));
+        }
+    }
+
+    public class ExamAttemptQuestionConfiguration : IEntityTypeConfiguration<ExamAttemptQuestion>
+    {
+        public void Configure(EntityTypeBuilder<ExamAttemptQuestion> builder)
+        {
+            builder.Property(q => q.ChoiceOrder).HasMaxLength(50);
+            builder.Property(q => q.Text).HasMaxLength(4000);
+            builder.Property(q => q.AwardedPoints).HasPrecision(6, 2);
+            builder.HasOne(q => q.Attempt).WithMany(a => a.Questions).HasForeignKey(q => q.AttemptId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(q => q.Question).WithMany().HasForeignKey(q => q.QuestionId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne(q => q.Photo).WithMany().HasForeignKey(q => q.PhotoId).OnDelete(DeleteBehavior.SetNull);
+            builder.HasIndex(q => new { q.AttemptId, q.QuestionId }).IsUnique();
+        }
+    }
+
+    public class ExamPageEventConfiguration : IEntityTypeConfiguration<ExamPageEvent>
+    {
+        public void Configure(EntityTypeBuilder<ExamPageEvent> builder)
+        {
+            builder.HasOne(e => e.Attempt).WithMany(a => a.PageEvents).HasForeignKey(e => e.AttemptId).OnDelete(DeleteBehavior.Cascade);
+            builder.HasIndex(e => e.AttemptId);
+        }
+    }
+}

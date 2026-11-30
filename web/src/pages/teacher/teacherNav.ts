@@ -36,6 +36,7 @@ export function teacherNavItems(role: Role, permissions: Permission[] | null = n
 
   if (can(member, "Exams")) {
     items.push({ to: "/homework", label: "teacher.nav.homework" });
+    items.push({ to: "/exams", label: "teacher.nav.exams" });
     items.push({ to: "/question-bank", label: "teacher.nav.questionBank" });
   }
   if (can(member, "Codes")) items.push({ to: "/codes", label: "teacher.nav.codes" });

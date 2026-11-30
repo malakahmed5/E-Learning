@@ -105,6 +105,7 @@ test("teacher pages", async ({ browser }) => {
     ["أكواد الاشتراك", "30-teacher-codes"],
     ["بنك الأسئلة", "37-question-bank"],
     ["الواجبات", "39-homework"],
+    ["الامتحانات", "44-exams"],
     ["صفحتي", "31-teacher-my-page"],
     ["المساعدون", "32-teacher-assistants"],
   ] as const) {

@@ -9,6 +9,7 @@ import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/ar";
 import { SubscriptionCard } from "./student/SubscriptionCard";
 import { MyHomeworkList } from "./student/MyHomeworkList";
+import { MyExamsList } from "./student/MyExamsList";
 import { teacherNavItems } from "./teacher/teacherNav";
 
 // The first screen inside a teacher's platform.
@@ -88,6 +89,7 @@ export function HomePage() {
 
       {membership.role === "Student" && <SubscriptionCard />}
       {membership.role === "Student" && <MyHomeworkList />}
+      {membership.role === "Student" && <MyExamsList />}
 
       <Alert kind="info">{t("home.comingSoon")}</Alert>
     </AppLayout>

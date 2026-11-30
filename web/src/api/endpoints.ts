@@ -3,6 +3,13 @@
 
 import { apiBlobUrl, apiRequest, apiUpload } from "./client";
 import type {
+  AttemptReview,
+  Exam,
+  ExamInput,
+  ExamResults,
+  ExamSession,
+  HonourEntry,
+  MyExamItem,
   Quiz,
   QuizResult,
   AnswerInput,
@@ -651,4 +658,68 @@ export function startQuiz(targetId: number) {
 
 export function finishQuiz(targetId: number, attemptId: number, answers: { questionId: number; choiceNumber: number | null; trueFalse: boolean | null }[]) {
   return apiRequest<QuizResult>(`/api/my/homework/${targetId}/quiz/${attemptId}/finish`, { method: "POST", body: { answers } });
+}
+
+// ---------- Module 5, phase 3: online exams (staff) ----------
+
+export function listExams(groupId: number | null) {
+  return apiRequest<Exam[]>(`/api/exams${toQuery({ groupId })}`);
+}
+
+export function createExam(input: ExamInput) {
+  return apiRequest<Exam>("/api/exams", { method: "POST", body: input });
+}
+
+export function deleteExam(examId: number) {
+  return apiRequest<void>(`/api/exams/${examId}`, { method: "DELETE" });
+}
+
+export function getExamResults(examId: number) {
+  return apiRequest<ExamResults>(`/api/exams/${examId}/results`);
+}
+
+export function getExamHonour(examId: number) {
+  return apiRequest<HonourEntry[]>(`/api/exams/${examId}/honour`);
+}
+
+export function getExamAttempt(attemptId: number) {
+  return apiRequest<AttemptReview>(`/api/exams/attempts/${attemptId}`);
+}
+
+export function gradeExamAnswer(answerId: number, points: number) {
+  return apiRequest<AttemptReview>(`/api/exams/answers/${answerId}/grade`, { method: "PUT", body: { points } });
+}
+
+export function approveExamAttempt(attemptId: number) {
+  return apiRequest<AttemptReview>(`/api/exams/attempts/${attemptId}/approve`, { method: "POST" });
+}
+
+// ---------- Module 5, phase 3: online exams (student) ----------
+
+export function listMyExams() {
+  return apiRequest<MyExamItem[]>("/api/my/exams");
+}
+
+export function startExam(examId: number) {
+  return apiRequest<ExamSession>(`/api/my/exams/${examId}/start`, { method: "POST" });
+}
+
+export function getMyAttempt(attemptId: number) {
+  return apiRequest<ExamSession>(`/api/my/exams/attempts/${attemptId}`);
+}
+
+export function saveExamAnswer(attemptId: number, questionId: number, answer: AnswerInput) {
+  return apiRequest<ExamSession>(`/api/my/exams/attempts/${attemptId}/answers/${questionId}`, { method: "PUT", body: answer });
+}
+
+export function submitExam(attemptId: number) {
+  return apiRequest<ExamSession>(`/api/my/exams/attempts/${attemptId}/submit`, { method: "POST" });
+}
+
+export function recordExamPage(attemptId: number, left: boolean) {
+  return apiRequest<void>(`/api/my/exams/attempts/${attemptId}/page`, { method: "POST", body: { left } });
+}
+
+export function getMyExamHonour(examId: number) {
+  return apiRequest<HonourEntry[]>(`/api/my/exams/${examId}/honour`);
 }

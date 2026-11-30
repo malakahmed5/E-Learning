@@ -128,6 +128,12 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <path d="M9 12l2 2 4-4M9 17h6" />
     </>
   ),
+  exams: (
+    <>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5" />
+    </>
+  ),
   dot: <circle cx="12" cy="12" r="3" />,
 };
 
@@ -149,6 +155,7 @@ function navIconKey(to: string): string {
     "/my-page": "myPage",
     "/question-bank": "questionBank",
     "/homework": "homework",
+    "/exams": "exams",
   };
   return keys[to] ?? "dot";
 }

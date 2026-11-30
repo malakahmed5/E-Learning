@@ -128,6 +128,9 @@ try {
             @{ File = "07-homework.spec.ts"; Grep = "solves the homework|grades the written" },
             @{ File = "08-quiz-and-lock.spec.ts"; Grep = "makes two past homeworks" },
             @{ File = "08-quiz-and-lock.spec.ts"; Grep = "failing the quiz" },
+            @{ File = "09-exams.spec.ts"; Grep = "makes a timed exam" },
+            @{ File = "09-exams.spec.ts"; Grep = "takes the exam" },
+            @{ File = "09-exams.spec.ts"; Grep = "left-page record" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

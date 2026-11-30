@@ -35,6 +35,9 @@ import type { Role } from "./api/types";
 const QuestionBankPage = lazy(() => import("./pages/teacher/QuestionBankPage").then((module) => ({ default: module.QuestionBankPage })));
 const HomeworkPage = lazy(() => import("./pages/teacher/HomeworkPage").then((module) => ({ default: module.HomeworkPage })));
 const HomeworkSubmissionsPage = lazy(() => import("./pages/teacher/HomeworkSubmissionsPage").then((module) => ({ default: module.HomeworkSubmissionsPage })));
+const ExamsPage = lazy(() => import("./pages/teacher/ExamsPage").then((module) => ({ default: module.ExamsPage })));
+const ExamResultsPage = lazy(() => import("./pages/teacher/ExamResultsPage").then((module) => ({ default: module.ExamResultsPage })));
+const TakeExamPage = lazy(() => import("./pages/student/TakeExamPage").then((module) => ({ default: module.TakeExamPage })));
 const SolveHomeworkPage = lazy(() => import("./pages/student/SolveHomeworkPage").then((module) => ({ default: module.SolveHomeworkPage })));
 
 export function App() {
@@ -78,6 +81,9 @@ function AppRoutes() {
       <Route path="/cards" element={<RequireRole roles={["Teacher", "Assistant"]}><CardsPage /></RequireRole>} />
       <Route path="/join-requests" element={<RequireRole roles={["Teacher", "Assistant"]}><JoinRequestsPage /></RequireRole>} />
       <Route path="/codes" element={<RequireRole roles={["Teacher", "Assistant"]}><TeacherCodesPage /></RequireRole>} />
+      <Route path="/exams" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><ExamsPage /></Suspense></RequireRole>} />
+      <Route path="/exams/:examId" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><ExamResultsPage /></Suspense></RequireRole>} />
+      <Route path="/my/exams/attempts/:attemptId" element={<RequireRole roles={["Student"]}><Suspense fallback={<LoadingScreen />}><TakeExamPage /></Suspense></RequireRole>} />
       <Route path="/homework" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><HomeworkPage /></Suspense></RequireRole>} />
       <Route path="/homework/targets/:targetId" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><HomeworkSubmissionsPage /></Suspense></RequireRole>} />
       <Route path="/my/homework/:targetId" element={<RequireRole roles={["Student"]}><Suspense fallback={<LoadingScreen />}><SolveHomeworkPage /></Suspense></RequireRole>} />

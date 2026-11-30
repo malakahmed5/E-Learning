@@ -61,5 +61,18 @@ namespace ELearning.Services.Exams
         public static Error LockedByQuiz(string title) => Error.Conflict("Homework.LockedByQuiz", $"Pass the quiz of \"{title}\" first.");
         public static Error AlreadyHandedIn => Error.Conflict("Homework.AlreadyHandedIn", "The student already handed this in.");
         public static Error StudentNotInGroup => Error.NotFound("Homework.StudentNotInGroup", "This student is not in this group.");
+
+        // ---------- Exams ----------
+        public static Error ExamNotFound => Error.NotFound("Exam.NotFound", "This exam was not found.");
+        public static Error ExamQuestionsOrRules => Error.Validation("Exam.QuestionsOrRules", "Choose questions, or rules that pick questions for each student (not both).");
+        public static Error ExamWindow => Error.Validation("Exam.Window", "The exam must end after it starts, and last at least as long as its duration.");
+        public static Error ExamRuleNotEnough(string chapter, int available) => Error.Validation("Exam.RuleNotEnough", $"The chapter {chapter} has only {available} questions for one of the rules.");
+        public static Error ExamHasAttempts => Error.Conflict("Exam.HasAttempts", "Students already started this exam, so it cannot be deleted.");
+        public static Error AttemptNotFound => Error.NotFound("Exam.AttemptNotFound", "This exam attempt was not found.");
+        public static Error ExamNotStarted => Error.Conflict("Exam.NotStarted", "The exam has not started yet.");
+        public static Error ExamEnded => Error.Conflict("Exam.Ended", "The exam has ended.");
+        public static Error ExamNoAttemptsLeft => Error.Conflict("Exam.NoAttemptsLeft", "You used all the attempts of this exam.");
+        public static Error ExamTimeOver => Error.Conflict("Exam.TimeOver", "The time of this attempt is over.");
+        public static Error ExamNotForYou => Error.NotFound("Exam.NotFound", "This exam was not found.");
     }
 }

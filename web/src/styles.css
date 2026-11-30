@@ -2725,3 +2725,50 @@ html[dir="rtl"] .board-table .board-name {
   align-items: center;
   min-height: 48px;
 }
+
+/* ---------- Module 5: exams ---------- */
+.exam-clock {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.exam-clock.is-low strong {
+  color: var(--color-danger);
+}
+
+.honour-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.honour-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.honour-rank {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: 700;
+}
+
+.honour-inline {
+  flex-basis: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+}
+
+.rule-row {
+  align-items: end;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
