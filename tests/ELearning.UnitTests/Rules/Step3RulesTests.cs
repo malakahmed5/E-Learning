@@ -46,10 +46,10 @@ namespace ELearning.UnitTests.Rules
         // ---------- Assistant permissions ----------
 
         [Fact]
-        public void All_permissions_is_63_so_old_assistants_keep_everything()
+        public void All_permissions_is_127_with_the_exams_permission()
         {
-            Assert.Equal(63, (int)AssistantPermission.All);
-            Assert.Equal(6, AssistantPermissions.Each.Length);
+            Assert.Equal(127, (int)AssistantPermission.All);
+            Assert.Equal(7, AssistantPermissions.Each.Length);
         }
 
         [Fact]

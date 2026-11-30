@@ -121,6 +121,8 @@ try {
             @{ File = "04-tracking-board.spec.ts"; Grep = "marks attendance|extra column|activity log" },
             @{ File = "05-roles-and-rules.spec.ts"; Grep = "visitor|takes away" },
             @{ File = "05-roles-and-rules.spec.ts"; Grep = "second device|owner gives codes" },
+            @{ File = "06-question-bank.spec.ts"; Grep = "adds a chapter|multiple choice question" },
+            @{ File = "06-question-bank.spec.ts"; Grep = "archiving hides|without the exams permission" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

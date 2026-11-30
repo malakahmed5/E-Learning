@@ -15,10 +15,14 @@ test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 
 async function shot(page: Page, name: string) {
+  // Some pages load their code on first visit, then their data: wait for both,
+  // until no loading placeholder is left.
   await page.waitForLoadState("networkidle");
-  // Wait until loading placeholders are replaced by the real data.
-  await expect(page.locator(".skeleton-list")).toHaveCount(0, { timeout: 15_000 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
+  await expect(page.locator(".skeleton-list, .skeleton-row")).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
+  // Dialogs fade in; wait until the animation has finished.
+  await page.waitForTimeout(800);
   await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });
 }
 
@@ -99,11 +103,17 @@ test("teacher pages", async ({ browser }) => {
     ["المجموعات", "28-teacher-groups"],
     ["السناتر", "29-teacher-centers"],
     ["أكواد الاشتراك", "30-teacher-codes"],
+    ["بنك الأسئلة", "37-question-bank"],
     ["صفحتي", "31-teacher-my-page"],
     ["المساعدون", "32-teacher-assistants"],
   ] as const) {
     await page.getByRole("link", { name: link, exact: true }).click();
     await shot(page, name);
+    if (name === "37-question-bank") {
+      await page.getByRole("button", { name: "سؤال جديد" }).click();
+      await shot(page, "38-question-editor");
+      await page.keyboard.press("Escape");
+    }
   }
   await page.getByRole("button", { name: "الصلاحيات" }).first().click();
   await shot(page, "33-assistant-permissions");

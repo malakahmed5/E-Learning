@@ -33,6 +33,17 @@ namespace ELearning.Services.Tracking
             return dates;
         }
 
+        // An Egyptian clock time ("Saturday 18:00 in Cairo") as UTC, for storing and comparing moments.
+        // Summer time (when Egypt uses it) is handled by the time zone rules.
+        public static DateTime EgyptToUtc(DateTime egyptLocal)
+        {
+            var local = DateTime.SpecifyKind(egyptLocal, DateTimeKind.Unspecified);
+            // The hour skipped when summer time starts does not exist on the clock: use the next real minute.
+            if (Egypt.IsInvalidTime(local))
+                local = local.AddHours(1);
+            return TimeZoneInfo.ConvertTimeToUtc(local, Egypt);
+        }
+
         // The Egyptian school week starts on Saturday.
         public static DateOnly WeekStart(DateOnly date)
         {

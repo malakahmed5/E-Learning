@@ -37,7 +37,7 @@ namespace ELearning.IntegrationTests.Teaching
             var teacher = await _api.CreateTeacherAsync();
             var (_, session, assistant) = await _api.CreateAssistantAsync(teacher);
 
-            Assert.Equal(new[] { "Students", "Groups", "Attendance", "Payments", "ExtraColumns", "Codes" }, assistant.Permissions);
+            Assert.Equal(new[] { "Students", "Groups", "Attendance", "Payments", "ExtraColumns", "Codes", "Exams" }, assistant.Permissions);
             Assert.Equal(assistant.Permissions, session.ActiveMembership!.Permissions);
         }
 

@@ -33,7 +33,7 @@ export function createState() {
   const users = {
     admin: { id: 1, fullName: "Platform Owner", phoneNumber: "01000000000", username: "admin", email: "owner@example.com", password: "Admin12345", isPlatformAdmin: true, role: null },
     teacher: { id: 2, fullName: "Ahmed Hassan", phoneNumber: "01055550001", username: "teacher", email: "teacher@example.com", password: "Teacher123", isPlatformAdmin: false, role: "Teacher" },
-    assistant: { id: 3, fullName: "Sara Assistant", phoneNumber: "01055550077", username: "assistant", email: "sara@example.com", password: "Assistant123", isPlatformAdmin: false, role: "Assistant", permissions: ["Students", "Groups", "Attendance", "ExtraColumns", "Codes"] },
+    assistant: { id: 3, fullName: "Sara Assistant", phoneNumber: "01055550077", username: "assistant", email: "sara@example.com", password: "Assistant123", isPlatformAdmin: false, role: "Assistant", permissions: ["Students", "Groups", "Attendance", "ExtraColumns", "Codes", "Exams"] },
     student: { id: 4, fullName: "Omar Khaled", phoneNumber: "01055550101", username: "student", email: "omar@example.com", password: "Student123", isPlatformAdmin: false, role: "Student", subscription: { status: "Active", daysLeft: 23 } },
     expired: { id: 5, fullName: "Hana Ended", phoneNumber: "01055550102", username: "expired", email: "hana@example.com", password: "Student123", isPlatformAdmin: false, role: "Student", subscription: { status: "Expired", daysLeft: 0 } },
     blocked: { id: 6, fullName: "Youssef Locked", phoneNumber: "01055550103", username: "blocked", email: "youssef@example.com", password: "Student123", isPlatformAdmin: false, role: "Student", blocked: true },
@@ -71,6 +71,16 @@ export function createState() {
     alerts: [{ id: 1, kind: "TwoDeviceLogin", studentId: 6, studentName: "Youssef Locked", studentPhone: "01055550103", groupName: "مجموعة السبت", createdAt: daysFromNow(-0.1) }],
     profile: { slug: TENANT.slug, displayName: TENANT.name, subject: "فيزياء", bio: "مدرس فيزياء للمرحلة الإعدادية", logoUrl: null, photoUrl: null, customDomain: null },
     paymentMode: "PerMonth",
+    // Module 5: chapters, topics and the question bank.
+    chapters: [
+      { id: 1, name: "الفصل الأول - الكهربية", gradeLevel: 1, sortOrder: 1, isArchived: false, topics: [{ id: 1, name: "قانون أوم", sortOrder: 1, isArchived: false }] },
+      { id: 2, name: "الفصل الثاني - المغناطيسية", gradeLevel: 1, sortOrder: 2, isArchived: false, topics: [] },
+    ],
+    questions: [
+      { id: 1, gradeLevel: 1, chapterId: 1, topicId: 1, type: "MultipleChoice", difficulty: "Easy", text: "لو الجهد 12 فولت والمقاومة 3 أوم، احسب \\(I=\\frac{V}{R}\\)", imageId: null, correctAnswer: null, modelAnswer: null, points: 2, isArchived: false, createdAt: daysFromNow(-2), choices: [{ text: "2 أمبير", isCorrect: false }, { text: "4 أمبير", isCorrect: true }, { text: "6 أمبير", isCorrect: false }] },
+      { id: 2, gradeLevel: 1, chapterId: 1, topicId: null, type: "TrueFalse", difficulty: "Hard", text: "المقاومة تزيد بزيادة طول السلك", imageId: null, correctAnswer: true, modelAnswer: null, points: 1, isArchived: false, createdAt: daysFromNow(-1), choices: [] },
+      { id: 3, gradeLevel: 1, chapterId: 2, topicId: null, type: "Written", difficulty: "Medium", text: "اشرح قاعدة اليد اليمنى", imageId: null, correctAnswer: null, modelAnswer: "الإبهام في اتجاه التيار...", points: 5, isArchived: false, createdAt: daysFromNow(-1), choices: [] },
+    ],
     challenges: {}, // challenge token -> user key
     nextId: 100,
   };
@@ -360,6 +370,85 @@ export function createHandler(state = createState()) {
       const code = state.codes.find((c) => c.id === Number(handOut[1]));
       if (code) Object.assign(code, { handedOutAt: new Date().toISOString(), handedOutNote: body.note ?? body.email });
       return send(res, 204);
+    }
+
+    // ----- Module 5: chapters and the question bank -----
+    const bankDenied = () => !can("Exams") && (problem(res, 403, "Auth.PermissionDenied"), true);
+    const chapterDto = (c) => ({
+      ...c,
+      questionCount: state.questions.filter((q) => q.chapterId === c.id && !q.isArchived).length,
+      topics: c.topics.map((tp) => ({ ...tp, questionCount: state.questions.filter((q) => q.topicId === tp.id && !q.isArchived).length })),
+    });
+    const questionDto = (q) => {
+      const chapter = state.chapters.find((c) => c.id === q.chapterId);
+      return { ...q, chapterName: chapter?.name ?? "", topicName: chapter?.topics.find((tp) => tp.id === q.topicId)?.name ?? null };
+    };
+    if (path === "/api/chapters" && method === "GET") {
+      if (bankDenied()) return;
+      const grade = Number(url.searchParams.get("gradeLevel"));
+      const archived = url.searchParams.get("includeArchived") === "true";
+      return send(res, 200, state.chapters.filter((c) => c.gradeLevel === grade && (archived || !c.isArchived)).sort((a, b) => a.sortOrder - b.sortOrder).map(chapterDto));
+    }
+    if (path === "/api/chapters" && method === "POST") {
+      if (bankDenied()) return;
+      if (state.chapters.some((c) => c.gradeLevel === body.gradeLevel && !c.isArchived && c.name === String(body.name).trim())) return problem(res, 409, "Exams.ChapterNameTaken");
+      const chapter = { id: state.nextId++, name: String(body.name).trim(), gradeLevel: body.gradeLevel, sortOrder: state.chapters.length + 1, isArchived: false, topics: [] };
+      state.chapters.push(chapter);
+      return send(res, 200, chapterDto(chapter));
+    }
+    const chapterAction = path.match(/^\/api\/chapters\/(\d+)(?:\/(topics|archive|move))?$/);
+    if (chapterAction) {
+      if (bankDenied()) return;
+      const chapter = state.chapters.find((c) => c.id === Number(chapterAction[1]));
+      if (!chapter) return problem(res, 404, "Exams.ChapterNotFound");
+      if (chapterAction[2] === "topics") {
+        if (chapter.topics.some((tp) => tp.name === String(body.name).trim())) return problem(res, 409, "Exams.TopicNameTaken");
+        chapter.topics.push({ id: state.nextId++, name: String(body.name).trim(), sortOrder: chapter.topics.length + 1, isArchived: false });
+        return send(res, 200, chapterDto(chapter));
+      }
+      if (chapterAction[2] === "archive") chapter.isArchived = body.isArchived;
+      else if (chapterAction[2] === "move") chapter.sortOrder += body.direction * 1.5;
+      else chapter.name = String(body.name).trim();
+      return chapterAction[2] ? send(res, 204) : send(res, 200, chapterDto(chapter));
+    }
+    if (path.startsWith("/api/topics/")) {
+      if (bankDenied()) return;
+      return send(res, 204);
+    }
+    if (path === "/api/questions" && method === "GET") {
+      if (bankDenied()) return;
+      const p = url.searchParams;
+      const search = (p.get("search") ?? "").toLowerCase();
+      const list = state.questions.filter((q) =>
+        (p.get("includeArchived") === "true" || !q.isArchived) &&
+        (!p.get("gradeLevel") || q.gradeLevel === Number(p.get("gradeLevel"))) &&
+        (!p.get("chapterId") || q.chapterId === Number(p.get("chapterId"))) &&
+        (!p.get("topicId") || q.topicId === Number(p.get("topicId"))) &&
+        (!p.get("type") || q.type === p.get("type")) &&
+        (!p.get("difficulty") || q.difficulty === p.get("difficulty")) &&
+        (!search || q.text.toLowerCase().includes(search)));
+      return send(res, 200, paged(list.map(questionDto), url));
+    }
+    const questionAction = path.match(/^\/api\/questions(?:\/(\d+))?(?:\/(archive))?$/);
+    if (questionAction && method !== "GET") {
+      if (bankDenied()) return;
+      if (questionAction[2] === "archive") {
+        const q = state.questions.find((x) => x.id === Number(questionAction[1]));
+        if (q) q.isArchived = body.isArchived;
+        return send(res, 204);
+      }
+      if (body.type === "MultipleChoice" && (!Array.isArray(body.choices) || body.choices.filter((c) => c.isCorrect).length !== 1 || body.choices.length < 2)) return problem(res, 400, "Exams.ChoicesNeeded");
+      if (body.type === "TrueFalse" && body.correctAnswer == null) return problem(res, 400, "Exams.TrueFalseAnswerNeeded");
+      const chapter = state.chapters.find((c) => c.id === body.chapterId);
+      const saved = { ...body, gradeLevel: chapter?.gradeLevel ?? 1, isArchived: false, createdAt: new Date().toISOString(), choices: body.type === "MultipleChoice" ? body.choices : [] };
+      if (questionAction[1]) {
+        const index = state.questions.findIndex((x) => x.id === Number(questionAction[1]));
+        state.questions[index] = { ...state.questions[index], ...saved, id: Number(questionAction[1]) };
+        return send(res, 200, questionDto(state.questions[index]));
+      }
+      const created = { ...saved, id: state.nextId++ };
+      state.questions.unshift(created);
+      return send(res, 200, questionDto(created));
     }
 
     // ----- The monthly board -----

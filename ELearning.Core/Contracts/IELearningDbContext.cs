@@ -1,5 +1,6 @@
 using ELearning.Core.Entities.Alerts;
 using ELearning.Core.Entities.Auditing;
+using ELearning.Core.Entities.Exams;
 using ELearning.Core.Entities.Groups;
 using ELearning.Core.Entities.Identity;
 using ELearning.Core.Entities.Students;
@@ -33,6 +34,12 @@ namespace ELearning.Core.Contracts
         DbSet<TrackingMark> TrackingMarks { get; }
 
         DbSet<StaffAlert> StaffAlerts { get; }
+
+        DbSet<Chapter> Chapters { get; }
+        DbSet<Topic> Topics { get; }
+        DbSet<Question> Questions { get; }
+        DbSet<QuestionChoice> QuestionChoices { get; }
+        DbSet<QuestionImage> QuestionImages { get; }
 
         DbSet<AuditLog> AuditLogs { get; }
 

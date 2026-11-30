@@ -116,6 +116,12 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <rect x="3" y="15" width="7.5" height="6" rx="2" />
     </>
   ),
+  questionBank: (
+    <>
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M9.5 10a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17.5h.01" />
+    </>
+  ),
   dot: <circle cx="12" cy="12" r="3" />,
 };
 
@@ -135,6 +141,7 @@ function navIconKey(to: string): string {
     "/join-requests": "joinRequests",
     "/codes": "codes",
     "/my-page": "myPage",
+    "/question-bank": "questionBank",
   };
   return keys[to] ?? "dot";
 }

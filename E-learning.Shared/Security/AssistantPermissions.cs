@@ -25,7 +25,10 @@ namespace ELearning.Shared.Security
         // Hand out and email the subscription codes the owner gave this teacher.
         Codes = 32,
 
-        All = Students | Groups | Attendance | Payments | ExtraColumns | Codes,
+        // Module 5 (decision E12): chapters, the question bank, homework and exams, grading and approving results.
+        Exams = 64,
+
+        All = Students | Groups | Attendance | Payments | ExtraColumns | Codes | Exams,
     }
 
     public static class AssistantPermissions
@@ -38,6 +41,7 @@ namespace ELearning.Shared.Security
             AssistantPermission.Payments,
             AssistantPermission.ExtraColumns,
             AssistantPermission.Codes,
+            AssistantPermission.Exams,
         ];
 
         public static List<string> ToNames(AssistantPermission permissions)

@@ -2246,3 +2246,260 @@ html[dir="rtl"] .board-table .board-name {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ---------- Module 5: question bank ---------- */
+
+.bank-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .bank-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.chapter-tree,
+.topic-list,
+.question-list,
+.choice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.topic-list {
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--color-border);
+  margin-inline-start: 8px;
+}
+
+.tree-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.tree-item {
+  flex: 1 1 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: none;
+  font: inherit;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.tree-item:hover {
+  background: var(--color-surface-2);
+}
+
+.tree-item.is-active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+/* The actions sit on their own line under the name, spaced so each is easy to tap. */
+.tree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 0 10px 8px;
+}
+
+.icon-button {
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.is-archived > .tree-row .tree-item,
+.question-card.is-archived {
+  opacity: 0.6;
+}
+
+.question-card {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.question-card:last-child {
+  border-bottom: none;
+}
+
+.question-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.question-text {
+  margin: 10px 0;
+  font-size: 1.02rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.question-picture {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 280px;
+  min-height: 60px;
+  margin: 8px 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  object-fit: contain;
+}
+
+.choice-list li {
+  margin: 4px 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.choice-list li.is-correct {
+  border-color: var(--color-success-border);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.choice-list li.is-correct::before {
+  content: "✓ ";
+}
+
+.difficulty-easy {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.difficulty-medium {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.difficulty-hard {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.math-equation {
+  display: inline-block;
+  unicode-bidi: isolate;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.textarea {
+  min-height: 96px;
+  padding: 10px 14px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.question-preview {
+  margin: -6px 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+}
+
+.choices-editor {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.choices-editor legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.choice-row input[type="radio"],
+.radio-row input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.radio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.equation-field math-field {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-small);
+  font-size: 1.4rem;
+}
+
+.dialog .question-form {
+  max-height: none;
+}

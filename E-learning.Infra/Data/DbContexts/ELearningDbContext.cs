@@ -2,6 +2,7 @@ using ELearning.Core.Contracts;
 using ELearning.Core.Entities;
 using ELearning.Core.Entities.Alerts;
 using ELearning.Core.Entities.Auditing;
+using ELearning.Core.Entities.Exams;
 using ELearning.Core.Entities.Groups;
 using ELearning.Core.Entities.Identity;
 using ELearning.Core.Entities.Students;
@@ -38,6 +39,12 @@ namespace ELearning.Infrastructure.Data.DbContexts
         public DbSet<TrackingMark> TrackingMarks => Set<TrackingMark>();
 
         public DbSet<StaffAlert> StaffAlerts => Set<StaffAlert>();
+
+        public DbSet<Chapter> Chapters => Set<Chapter>();
+        public DbSet<Topic> Topics => Set<Topic>();
+        public DbSet<Question> Questions => Set<Question>();
+        public DbSet<QuestionChoice> QuestionChoices => Set<QuestionChoice>();
+        public DbSet<QuestionImage> QuestionImages => Set<QuestionImage>();
 
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         #endregion

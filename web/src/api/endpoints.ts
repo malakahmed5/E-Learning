@@ -1,8 +1,13 @@
 // Every API endpoint the website uses, as one small function each.
 // Pages call these functions and never build URLs themselves.
 
-import { apiRequest, apiUpload } from "./client";
+import { apiBlobUrl, apiRequest, apiUpload } from "./client";
 import type {
+  Chapter,
+  Difficulty,
+  Question,
+  QuestionInput,
+  QuestionKind,
   AcademicTerm,
   AttendanceStatus,
   JoinForm,
@@ -493,4 +498,76 @@ export function handOutCode(codeId: number, note: string) {
 
 export function sendTeacherCodeByEmail(codeId: number, email: string) {
   return apiRequest<void>(`/api/codes/${codeId}/send-email`, { method: "POST", body: { email } });
+}
+
+// ---------- Module 5: chapters, topics and the question bank ----------
+
+export function listChapters(gradeLevel: number, includeArchived = false) {
+  return apiRequest<Chapter[]>(`/api/chapters${toQuery({ gradeLevel, includeArchived })}`);
+}
+
+export function createChapter(name: string, gradeLevel: number) {
+  return apiRequest<Chapter>("/api/chapters", { method: "POST", body: { name, gradeLevel } });
+}
+
+export function renameChapter(chapterId: number, name: string) {
+  return apiRequest<Chapter>(`/api/chapters/${chapterId}`, { method: "PUT", body: { name } });
+}
+
+export function moveChapter(chapterId: number, direction: -1 | 1) {
+  return apiRequest<void>(`/api/chapters/${chapterId}/move`, { method: "PUT", body: { direction } });
+}
+
+export function setChapterArchived(chapterId: number, isArchived: boolean) {
+  return apiRequest<void>(`/api/chapters/${chapterId}/archive`, { method: "PUT", body: { isArchived } });
+}
+
+export function addTopic(chapterId: number, name: string) {
+  return apiRequest<Chapter>(`/api/chapters/${chapterId}/topics`, { method: "POST", body: { name } });
+}
+
+export function renameTopic(topicId: number, name: string) {
+  return apiRequest<Chapter>(`/api/topics/${topicId}`, { method: "PUT", body: { name } });
+}
+
+export function moveTopic(topicId: number, direction: -1 | 1) {
+  return apiRequest<void>(`/api/topics/${topicId}/move`, { method: "PUT", body: { direction } });
+}
+
+export function setTopicArchived(topicId: number, isArchived: boolean) {
+  return apiRequest<void>(`/api/topics/${topicId}/archive`, { method: "PUT", body: { isArchived } });
+}
+
+export function listQuestions(query: {
+  gradeLevel: number | null;
+  chapterId: number | null;
+  topicId: number | null;
+  type: QuestionKind | null;
+  difficulty: Difficulty | null;
+  search: string;
+  includeArchived: boolean;
+  pageIndex: number;
+  pageSize: number;
+}) {
+  return apiRequest<Paginated<Question>>(`/api/questions${toQuery(query)}`);
+}
+
+export function saveQuestion(questionId: number | null, input: QuestionInput) {
+  return questionId === null
+    ? apiRequest<Question>("/api/questions", { method: "POST", body: input })
+    : apiRequest<Question>(`/api/questions/${questionId}`, { method: "PUT", body: input });
+}
+
+export function setQuestionArchived(questionId: number, isArchived: boolean) {
+  return apiRequest<void>(`/api/questions/${questionId}/archive`, { method: "PUT", body: { isArchived } });
+}
+
+export function uploadQuestionImage(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<{ id: number }>("/api/questions/images", form, "POST");
+}
+
+export function questionImageUrl(imageId: number) {
+  return apiBlobUrl(`/api/questions/images/${imageId}`);
 }

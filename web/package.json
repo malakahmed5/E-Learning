@@ -11,6 +11,8 @@
     "mock": "node mock/start.mjs"
   },
   "dependencies": {
+    "katex": "0.19.1",
+    "mathlive": "0.111.4",
     "qrcode.react": "3.1.0",
     "react": "18.2.0",
     "react-dom": "18.2.0",

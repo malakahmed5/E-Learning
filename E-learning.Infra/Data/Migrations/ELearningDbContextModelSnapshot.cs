@@ -125,6 +125,276 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Chapter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("GradeLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade_level");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chapters");
+
+                    b.HasIndex("GradeLevel", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chapters_grade_level_name")
+                        .HasFilter("is_archived = false");
+
+                    b.HasIndex("GradeLevel", "SortOrder")
+                        .HasDatabaseName("ix_chapters_grade_level_sort_order");
+
+                    b.ToTable("chapters", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chapters_grade_level", "grade_level BETWEEN 1 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Question", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChapterId")
+                        .HasColumnType("integer")
+                        .HasColumnName("chapter_id");
+
+                    b.Property<bool?>("CorrectAnswer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("correct_answer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("integer")
+                        .HasColumnName("difficulty");
+
+                    b.Property<int>("GradeLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade_level");
+
+                    b.Property<int?>("ImageId")
+                        .HasColumnType("integer")
+                        .HasColumnName("image_id");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("ModelAnswer")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("model_answer");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<int?>("TopicId")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_questions");
+
+                    b.HasIndex("ImageId")
+                        .HasDatabaseName("ix_questions_image_id");
+
+                    b.HasIndex("TopicId")
+                        .HasDatabaseName("ix_questions_topic_id");
+
+                    b.HasIndex("ChapterId", "Difficulty")
+                        .HasDatabaseName("ix_questions_chapter_id_difficulty");
+
+                    b.HasIndex("GradeLevel", "ChapterId", "TopicId")
+                        .HasDatabaseName("ix_questions_grade_level_chapter_id_topic_id");
+
+                    b.ToTable("questions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_questions_difficulty", "difficulty BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_questions_grade_level", "grade_level BETWEEN 1 AND 6");
+
+                            t.HasCheckConstraint("ck_questions_points", "points BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_questions_true_false_answer", "(type = 2) = (correct_answer IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_questions_type", "type BETWEEN 1 AND 4");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.QuestionChoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_correct");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_question_choices");
+
+                    b.HasIndex("QuestionId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("ix_question_choices_question_id_sort_order");
+
+                    b.ToTable("question_choices", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.QuestionImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_question_images");
+
+                    b.ToTable("question_images", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Topic", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChapterId")
+                        .HasColumnType("integer")
+                        .HasColumnName("chapter_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_topics");
+
+                    b.HasIndex("ChapterId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_topics_chapter_id_name")
+                        .HasFilter("is_archived = false");
+
+                    b.ToTable("topics", (string)null);
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Groups.Center", b =>
                 {
                     b.Property<int>("Id")
@@ -822,6 +1092,58 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Question", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.Chapter", "Chapter")
+                        .WithMany()
+                        .HasForeignKey("ChapterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_questions_chapters_chapter_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.QuestionImage", "Image")
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_questions_question_images_image_id");
+
+                    b.HasOne("ELearning.Core.Entities.Exams.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_questions_topics_topic_id");
+
+                    b.Navigation("Chapter");
+
+                    b.Navigation("Image");
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.QuestionChoice", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.Question", "Question")
+                        .WithMany("Choices")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_question_choices_questions_question_id");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Topic", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.Chapter", "Chapter")
+                        .WithMany("Topics")
+                        .HasForeignKey("ChapterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topics_chapters_chapter_id");
+
+                    b.Navigation("Chapter");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Groups.Group", b =>
                 {
                     b.HasOne("ELearning.Core.Entities.Groups.Center", "Center")
@@ -953,6 +1275,16 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("Column");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Chapter", b =>
+                {
+                    b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Question", b =>
+                {
+                    b.Navigation("Choices");
                 });
 
             modelBuilder.Entity("ELearning.Core.Entities.Groups.Center", b =>

@@ -27,8 +27,8 @@ export interface Membership {
 }
 
 // What a teacher can allow each assistant.
-export type Permission = "Students" | "Groups" | "Attendance" | "Payments" | "ExtraColumns" | "Codes";
-export const ALL_PERMISSIONS: Permission[] = ["Students", "Groups", "Attendance", "Payments", "ExtraColumns", "Codes"];
+export type Permission = "Students" | "Groups" | "Attendance" | "Payments" | "ExtraColumns" | "Codes" | "Exams";
+export const ALL_PERMISSIONS: Permission[] = ["Students", "Groups", "Attendance", "Payments", "ExtraColumns", "Codes", "Exams"];
 
 export interface Session {
   accessToken: string;
@@ -484,4 +484,67 @@ export interface TeacherCodeStats {
   available: number;
   handedOut: number;
   redeemed: number;
+}
+
+// ---------- Module 5: chapters, topics and the question bank ----------
+
+export interface Topic {
+  id: number;
+  name: string;
+  sortOrder: number;
+  isArchived: boolean;
+  questionCount: number;
+}
+
+export interface Chapter {
+  id: number;
+  name: string;
+  gradeLevel: number;
+  sortOrder: number;
+  isArchived: boolean;
+  questionCount: number;
+  topics: Topic[];
+}
+
+export type QuestionKind = "MultipleChoice" | "TrueFalse" | "Written" | "Photo";
+export const QUESTION_KINDS: QuestionKind[] = ["MultipleChoice", "TrueFalse", "Written", "Photo"];
+export type Difficulty = "Easy" | "Medium" | "Hard";
+export const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"];
+
+export interface QuestionChoice {
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface Question {
+  id: number;
+  gradeLevel: number;
+  chapterId: number;
+  chapterName: string;
+  topicId: number | null;
+  topicName: string | null;
+  type: QuestionKind;
+  difficulty: Difficulty;
+  // Equations are written in LaTeX between ( and ).
+  text: string;
+  imageId: number | null;
+  correctAnswer: boolean | null;
+  modelAnswer: string | null;
+  points: number;
+  isArchived: boolean;
+  createdAt: string;
+  choices: QuestionChoice[];
+}
+
+export interface QuestionInput {
+  chapterId: number;
+  topicId: number | null;
+  type: QuestionKind;
+  difficulty: Difficulty;
+  text: string;
+  imageId: number | null;
+  correctAnswer: boolean | null;
+  modelAnswer: string | null;
+  points: number;
+  choices: QuestionChoice[];
 }

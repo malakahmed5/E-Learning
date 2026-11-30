@@ -165,3 +165,24 @@ describe("the main actions", () => {
     expect((await call("/api/auth/login", { method: "POST", body: { login: "blocked", password: "Student123" } })).status).toBe(200);
   });
 });
+
+describe("question bank (Module 5)", () => {
+  it("the teacher sees chapters with counts and filters questions", async () => {
+    const token = await login("teacher", "Teacher123");
+    const chapters = await call("/api/chapters?gradeLevel=1", { token });
+    expect(chapters.body[0].questionCount).toBe(2);
+    const hard = await call("/api/questions?difficulty=Hard", { token });
+    expect(hard.body.count).toBe(1);
+  });
+
+  it("a multiple choice question without exactly one right answer is refused", async () => {
+    const token = await login("teacher", "Teacher123");
+    const response = await call("/api/questions", { method: "POST", token, body: { chapterId: 1, type: "MultipleChoice", difficulty: "Easy", text: "سؤال", choices: [{ text: "أ", isCorrect: true }, { text: "ب", isCorrect: true }] } });
+    expect(response.body.title).toBe("Exams.ChoicesNeeded");
+  });
+
+  it("a student cannot open the bank", async () => {
+    const token = await login("student", "Student123");
+    expect((await call("/api/questions", { token })).status).toBe(403);
+  });
+});

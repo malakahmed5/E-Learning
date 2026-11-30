@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import * as api from "../../api/endpoints";
 import type { AttendanceStatus, Board, BoardFilter, BoardRow, TrackingColumn } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
@@ -69,6 +69,10 @@ export function BoardPage() {
   );
   const board = useLoad<Board | null>(loadBoard);
 
+  // The filters and search in use right now (read after a save finishes, so it must not be an old copy).
+  const hasFiltersRef = useRef(false);
+  hasFiltersRef.current = filterValue !== "" || search !== "";
+
   // The rows on screen. They change at once on a click, before the server answers.
   const [rows, setRows] = useState<BoardRow[]>([]);
   useEffect(() => {
@@ -112,6 +116,11 @@ export function BoardPage() {
     setSaving((current) => new Set(current).add(key));
     try {
       await send();
+      // A filter ("who has not paid") may have been asked for while this click was still being saved,
+      // and the server then answered with the old state. Ask again now that the click is saved.
+      if (hasFiltersRef.current) {
+        board.reload();
+      }
     } catch (error) {
       setRows((current) => current.map((row) => (row.studentId === studentId ? before : row)));
       setActionError(errorMessage(error));

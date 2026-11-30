@@ -27,6 +27,6 @@ namespace ELearningHub.Core.Entities
 
         // Assistants only: what the teacher allows (flags of ELearning.Shared.Security.AssistantPermission).
         // New assistants may do everything until the teacher changes it.
-        public int AssistantPermissions { get; set; } = 63;
+        public int AssistantPermissions { get; set; } = 127;
     }
 }

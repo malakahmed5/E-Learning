@@ -202,24 +202,38 @@ interface DialogProps {
   footer?: ReactNode;
 }
 
+// Open dialogs, newest last. Escape closes only the newest one (a dialog can open another on top).
+const openDialogs: string[] = [];
+
 export function Dialog({ title, onClose, children, footer }: DialogProps) {
   const titleId = useId();
+
+  useEffect(() => {
+    openDialogs.push(titleId);
+    return () => {
+      const index = openDialogs.lastIndexOf(titleId);
+      if (index >= 0) openDialogs.splice(index, 1);
+    };
+  }, [titleId]);
 
   // Close with the Escape key, like users expect from a dialog.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && openDialogs[openDialogs.length - 1] === titleId) {
         onClose();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, titleId]);
 
   // The page behind the dialog should not scroll while the dialog is open.
   useEffect(() => {
     document.body.classList.add("has-dialog");
-    return () => document.body.classList.remove("has-dialog");
+    // Only when the last open dialog closes (another dialog may still be open below this one).
+    return () => {
+      if (openDialogs.length === 0) document.body.classList.remove("has-dialog");
+    };
   }, []);
 
   return (

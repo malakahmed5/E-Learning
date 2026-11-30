@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { LoadingScreen } from "./components/ui";
@@ -29,6 +29,10 @@ import { CentersPage } from "./pages/teacher/CentersPage";
 import { GroupsPage } from "./pages/teacher/GroupsPage";
 import { StudentsPage } from "./pages/teacher/StudentsPage";
 import type { Role } from "./api/types";
+
+// The question bank carries the equation libraries (KaTeX, MathLive), so it is loaded only when opened:
+// students and the other pages do not download them.
+const QuestionBankPage = lazy(() => import("./pages/teacher/QuestionBankPage").then((module) => ({ default: module.QuestionBankPage })));
 
 export function App() {
   return (
@@ -71,6 +75,7 @@ function AppRoutes() {
       <Route path="/cards" element={<RequireRole roles={["Teacher", "Assistant"]}><CardsPage /></RequireRole>} />
       <Route path="/join-requests" element={<RequireRole roles={["Teacher", "Assistant"]}><JoinRequestsPage /></RequireRole>} />
       <Route path="/codes" element={<RequireRole roles={["Teacher", "Assistant"]}><TeacherCodesPage /></RequireRole>} />
+      <Route path="/question-bank" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><QuestionBankPage /></Suspense></RequireRole>} />
       <Route path="/board" element={<RequireRole roles={["Teacher", "Assistant"]}><BoardPage /></RequireRole>} />
       <Route path="/students" element={<RequireRole roles={["Teacher", "Assistant"]}><StudentsPage /></RequireRole>} />
       <Route path="/groups" element={<RequireRole roles={["Teacher", "Assistant"]}><GroupsPage /></RequireRole>} />

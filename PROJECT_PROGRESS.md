@@ -30,9 +30,9 @@ Last updated: 2026-11-30
 | 0 | Foundation: solution layout, Result pattern, Hub + per-teacher databases | - | COMPLETE (see evidence below) |
 | 1 | Accounts, login, two-factor, choosing a teacher, platform admin (register teachers) | 0 | COMPLETE |
 | 2 | Teacher management: centers, groups, schedules, students, assistants, audit log | 1 | COMPLETE |
-| 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | INCOMPLETE (built and tested earlier, evidence was not recorded; database tests must be re-run) |
-| 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | INCOMPLETE (built; database and browser tests written but not run yet) |
-| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | NOT STARTED |
+| 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
+| 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
+| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phase 1 (chapters, topics, question bank) built |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | NOT STARTED |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
@@ -249,6 +249,17 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 5, phase 1 of 3 (2026-11-30): chapters, topics, question bank — IMPLEMENTED
+
+Decisions: `docs/12-module-5-exams-decisions.md` (E1–E18). Phases: 1 bank, 2 homework + quiz, 3 exams + grading + board + honour board.
+
+- New assistant permission "Exams" (64; All is now 127). Hub migration `AssistantExamsPermission`: assistants that had every permission (63) get 127; limited assistants stay limited.
+- Teacher database migration `QuestionBank`: chapters, topics (per school year, ordered, archived not deleted, unique names among those in use), questions (4 types, difficulty, points, LaTeX equations between \( \), optional picture, true/false answer, model answer), choices (2–6, exactly one right), question pictures (real PNG/JPEG/WebP only, 1 MB).
+- API: `/api/chapters`, `/api/topics`, `/api/questions`, `/api/questions/images` (staff with "Exams"; students refused).
+- Website: "بنك الأسئلة" page (chapters tree + questions with filters), question editor with an equation editor (MathLive, loaded only when opened) and KaTeX display (chemistry with \ce{}). Dialogs: Escape now closes only the top dialog.
+- Not yet: import from Word/Excel and whole-exam PDF upload (E2) come with phase 3; AI question generation is Module 6.
+- Tests: unit 117 (+6), integration `tests/ELearning.IntegrationTests/Exams/QuestionBankTests.cs` (13, passed), frontend 43 (+7: equation splitting, mock bank), browser `web/e2e/06-question-bank.spec.ts` (4).
+
 ## Full test run of 2026-11-30 (guide: docs/11-platform-guide-and-testing.md)
 
 - Backend unit tests: 111 passed (25 new in `tests/ELearning.UnitTests/Rules/Step3RulesTests.cs`).

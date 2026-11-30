@@ -202,6 +202,10 @@ namespace ELearning.API.Extensions
             services.AddScoped<IJoinRequestService, JoinRequestService>();
             services.AddScoped<IJoinRequestReviewService, JoinRequestReviewService>();
 
+            // Module 5: chapters, topics and the question bank.
+            services.AddScoped<ICurriculumService, ELearning.Services.Exams.CurriculumService>();
+            services.AddScoped<IQuestionBankService, ELearning.Services.Exams.QuestionBankService>();
+
             // Subscription codes.
             services.AddScoped<CodeRedeemer>();
             services.AddScoped<CodeAdminService>();
