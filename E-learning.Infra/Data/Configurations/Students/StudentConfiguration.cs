@@ -23,6 +23,9 @@ namespace ELearning.Infrastructure.Data.Configurations.Students
 
             builder.HasIndex(s => s.UserId).IsUnique();
             builder.HasIndex(s => s.AccessEndsAt);
+
+            builder.Property(s => s.CardCode).HasMaxLength(16);
+            builder.HasIndex(s => s.CardCode).IsUnique().HasFilter("card_code IS NOT NULL");
         }
     }
 }

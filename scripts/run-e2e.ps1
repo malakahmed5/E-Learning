@@ -37,7 +37,15 @@ $env:JWTOptions__Audience = "elearning-e2e"
 $env:SeedAdmin__PhoneNumber = "01000000009"
 $env:SeedAdmin__Password = "Admin12345"
 $env:SeedAdmin__FullName = "E2E Admin"
+$env:SeedAdmin__Email = "admin@e2e.test"
 $env:RateLimiting__AuthCallsPerMinute = "1000"
+
+# Emails are saved as files, never sent. The tests read the login and invite codes from this folder.
+$outbox = Join-Path $root "web\e2e\.email-outbox"
+Remove-Item $outbox -Recurse -Force -ErrorAction SilentlyContinue
+$env:Email__Provider = "File"
+$env:Email__OutboxFolder = $outbox
+$env:E2E_OUTBOX = $outbox
 
 $apiProcess = $null
 $webProcess = $null
@@ -103,14 +111,22 @@ try {
         }
 
         $steps = @(
-            @{ File = "01-accounts-and-login.spec.ts"; Grep = "opens in Arabic|invalid phone|wrong password|protected pages|sets up two-step|same link name|activates the account" },
+            @{ File = "01-accounts-and-login.spec.ts"; Grep = "opens in Arabic|unknown login name|wrong password|protected pages|registers a teacher|same link name|must choose a password" },
             @{ File = "01-accounts-and-login.spec.ts"; Grep = "turns a teacher off" },
-            @{ File = "01-accounts-and-login.spec.ts"; Grep = "two platforms|phone layout" },
+            @{ File = "01-accounts-and-login.spec.ts"; Grep = "two platforms|phone layout|forgot password" },
             @{ File = "02-teacher-management.spec.ts"; Grep = "sets up a center|finds, suspends" },
             @{ File = "02-teacher-management.spec.ts"; Grep = "adds an assistant|does daily work|reviews what the assistant|fits a phone" },
             @{ File = "03-subscription-codes.spec.ts"; Grep = "owner generates|new student" },
-            @{ File = "03-subscription-codes.spec.ts"; Grep = "owner sees|teacher sees" }
+            @{ File = "03-subscription-codes.spec.ts"; Grep = "owner sees|teacher sees" },
+            @{ File = "04-tracking-board.spec.ts"; Grep = "marks attendance|extra column|activity log" },
+            @{ File = "05-roles-and-rules.spec.ts"; Grep = "visitor|takes away" },
+            @{ File = "05-roles-and-rules.spec.ts"; Grep = "second device|owner gives codes" },
+            # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
+            @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
+            @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },
+            @{ File = "99-screenshots.spec.ts"; Grep = "assistant and student" }
         )
+
         $exitCode = 0
         foreach ($step in $steps) {
             & cmd /c "npx playwright test e2e/$($step.File) --grep ""$($step.Grep)"""

@@ -34,6 +34,11 @@ namespace ELearningHub.Core.Entities
 
         public string? Note { get; set; }
 
+        // Codes given to one teacher to sell (decision D3.3). They can only be used at that teacher.
+        // Null = sold by the platform owner directly; usable at any teacher.
+        public int? AssignedTenantId { get; set; }
+        public Tenant? AssignedTenant { get; set; }
+
         public int CreatedByAccountId { get; set; }
         public Account CreatedByAccount { get; set; } = default!;
 
@@ -57,6 +62,10 @@ namespace ELearningHub.Core.Entities
         public Tenant? UsedInTenant { get; set; }
 
         public DateTime? UsedAt { get; set; }
+
+        // The teacher's staff noted that they gave this code to someone (for example the student's name).
+        public DateTime? HandedOutAt { get; set; }
+        public string? HandedOutNote { get; set; }
 
         // Concurrency token: two students redeeming the same code at once => only one succeeds.
         public uint Version { get; set; }

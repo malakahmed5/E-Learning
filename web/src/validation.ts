@@ -17,3 +17,14 @@ export function isValidSlug(value: string): boolean {
 export function isStrongPassword(value: string): boolean {
   return value.length >= 8 && /[A-Za-z؀-ۿ]/.test(value) && /\d/.test(value);
 }
+
+// A simple shape check: something@something.something, no spaces. The server checks again.
+export function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) && value.trim().length <= 254;
+}
+
+// Usernames of teachers and assistants: 3 to 30 small English letters, digits, dot, dash or underscore,
+// starting with a letter or digit (same rule as the server).
+export function isValidUsername(value: string): boolean {
+  return /^[a-z0-9][a-z0-9._-]{2,29}$/.test(value.trim().toLowerCase());
+}

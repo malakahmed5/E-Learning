@@ -38,6 +38,9 @@ namespace ELearning.Shared.DTOs.Codes
 
         [MaxLength(200)]
         public string? Note { get; set; }
+
+        // Give the whole batch to one teacher to sell. Those codes then work only at that teacher.
+        public int? AssignedTenantId { get; set; }
     }
 
     public class GeneratedBatchDto
@@ -56,6 +59,9 @@ namespace ELearning.Shared.DTOs.Codes
         public CodeKind? Type { get; set; }
         public CodeState? Status { get; set; }
         public int? BatchId { get; set; }
+
+        // Owner: only the codes given to this teacher. (A teacher always sees only their own.)
+        public int? AssignedTenantId { get; set; }
 
         // Part of a code, or part of the phone number of the student who redeemed it.
         [MaxLength(50)]
@@ -85,6 +91,27 @@ namespace ELearning.Shared.DTOs.Codes
         public string? RedeemedByPhone { get; set; }
         public string? RedeemedAtTeacher { get; set; }
         public DateTime? RedeemedAt { get; set; }
+
+        // The teacher this code was given to sell, if any.
+        public string? AssignedTeacher { get; set; }
+        public DateTime? HandedOutAt { get; set; }
+        public string? HandedOutNote { get; set; }
+    }
+
+    // The teacher's staff note who got a code.
+    public class HandOutCodeRequest
+    {
+        [Required, MinLength(1), MaxLength(200)]
+        public string Note { get; set; } = default!;
+    }
+
+    // The teacher's codes page: how many codes the teacher has and what happened to them.
+    public class TeacherCodeStatsDto
+    {
+        public int Assigned { get; set; }
+        public int Available { get; set; }
+        public int HandedOut { get; set; }
+        public int Redeemed { get; set; }
     }
 
     // Numbers for one code type, shown as cards on the owner's page.
@@ -177,5 +204,12 @@ namespace ELearning.Shared.DTOs.Codes
 
         // True in the last 3 days, so the app can remind the student to renew.
         public bool ExpiringSoon { get; set; }
+    }
+
+    // The platform owner emails one unused code to a student or a parent.
+    public class SendCodeEmailRequest
+    {
+        [Required, EmailAddress, MaxLength(254)]
+        public string Email { get; set; } = default!;
     }
 }

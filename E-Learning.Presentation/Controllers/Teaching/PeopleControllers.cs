@@ -9,6 +9,7 @@ namespace ELearning.Presentation.Controllers.Teaching
 {
     // Teacher and assistants: the students of this teacher.
     [Authorize(Roles = AppRoles.Staff)]
+    [RequirePermission(AssistantPermission.Students)]
     public class StudentsController : ApiBaseController
     {
         private readonly IStudentService _studentService;
@@ -83,6 +84,19 @@ namespace ELearning.Presentation.Controllers.Teaching
         public async Task<IActionResult> SetActive(int assistantId, SetActiveRequest request)
         {
             return HandleResult(await _assistantService.SetActiveAsync(assistantId, request.IsActive));
+        }
+
+        [HttpPut("{assistantId:int}/permissions")]
+        public async Task<IActionResult> SetPermissions(int assistantId, SetPermissionsRequest request)
+        {
+            return HandleResult(await _assistantService.SetPermissionsAsync(assistantId, request));
+        }
+
+        // Sets a new first password; the assistant must change it at the next login.
+        [HttpPut("{assistantId:int}/password")]
+        public async Task<IActionResult> ResetPassword(int assistantId, ELearning.Shared.DTOs.Admin.ResetPasswordRequest request)
+        {
+            return HandleResult(await _assistantService.ResetPasswordAsync(assistantId, request));
         }
     }
 

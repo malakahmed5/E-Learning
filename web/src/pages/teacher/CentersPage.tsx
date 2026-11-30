@@ -48,7 +48,7 @@ export function CentersPage() {
   }
 
   return (
-    <AppLayout navItems={teacherNavItems(session.activeMembership.role)}>
+    <AppLayout navItems={teacherNavItems(session.activeMembership.role, session.activeMembership.permissions)}>
       <PageHeader
         title={t("centers.title")}
         subtitle={t("centers.subtitle")}
@@ -66,10 +66,10 @@ export function CentersPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>{t("centers.name")}</th>
-                  <th>{t("centers.address")}</th>
-                  <th>{t("centers.groups")}</th>
-                  <th>{t("common.actions")}</th>
+                  <th scope="col">{t("centers.name")}</th>
+                  <th scope="col">{t("centers.address")}</th>
+                  <th scope="col">{t("centers.groups")}</th>
+                  <th scope="col">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody>

@@ -4,6 +4,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ELearningHub.Infrastructure.Data.Configurations
 {
+    public class CodeSalesConfiguration : IEntityTypeConfiguration<CodeBatch>
+    {
+        public void Configure(EntityTypeBuilder<CodeBatch> builder)
+        {
+            builder.HasOne(b => b.AssignedTenant).WithMany().HasForeignKey(b => b.AssignedTenantId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasIndex(b => b.AssignedTenantId);
+        }
+    }
+
     public class CodeBatchConfiguration : IEntityTypeConfiguration<CodeBatch>
     {
         public void Configure(EntityTypeBuilder<CodeBatch> builder)

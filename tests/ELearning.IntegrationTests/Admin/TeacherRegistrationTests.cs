@@ -10,7 +10,7 @@ using System.Net.Http.Json;
 
 namespace ELearning.IntegrationTests.Admin
 {
-    // The platform admin registers teachers; the teacher sets a password with the invite code.
+    // The owner registers teachers with a username and a first password; the teacher must change it at the first login.
     [Collection(ApiCollection.Name)]
     public class TeacherRegistrationTests
     {
@@ -32,6 +32,9 @@ namespace ELearning.IntegrationTests.Admin
                 DisplayName = "Teacher " + slug,
                 TeacherFullName = "Mr " + slug,
                 TeacherPhoneNumber = phone ?? TestApi.NextPhone(),
+                TeacherEmail = TestApi.NextEmail(),
+                TeacherUsername = slug.Length >= 3 && slug.All(c => char.IsAsciiLetterLower(c) || char.IsDigit(c) || c == '-') ? slug : TestApi.NextSlug(),
+                TeacherPassword = TestApi.FirstPassword,
             };
         }
 
@@ -46,7 +49,8 @@ namespace ELearning.IntegrationTests.Admin
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.True(created.Tenant.IsActive);
-            Assert.NotNull(created.Invite);
+            Assert.False(created.ExistingAccount);
+            Assert.Equal(request.TeacherUsername, created.Tenant.TeacherUsername);
 
             // Open the new teacher database directly and look inside.
             var connectionString = await _api.ReadHubAsync(hub =>
@@ -61,119 +65,106 @@ namespace ELearning.IntegrationTests.Admin
         }
 
         [Fact]
-        public async Task Full_journey_admin_registers_teacher_who_then_logs_in()
+        public async Task Full_journey_the_teacher_logs_in_with_the_username_and_must_choose_a_password_first()
         {
             var admin = await _api.AdminClientAsync();
             var request = NewTeacherRequest();
-            var created = await TestApi.ReadAsync<CreateTenantResponse>(
-                await TestApi.PostAsync(admin, "/api/admin/tenants", request));
+            await TestApi.PostAsync(admin, "/api/admin/tenants", request);
 
-            // Before accepting the invite there is no password, so login fails.
-            var tooEarly = await _api.LoginAsync(request.TeacherPhoneNumber, TestApi.DefaultPassword);
-            Assert.Equal(HttpStatusCode.Unauthorized, tooEarly.StatusCode);
-
-            var accept = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-            {
-                PhoneNumber = request.TeacherPhoneNumber,
-                InviteCode = created.Invite!.Code,
-                Password = TestApi.DefaultPassword,
-            });
-            Assert.Equal(HttpStatusCode.NoContent, accept.StatusCode);
-
-            var (session, _) = await _api.SetUpTwoFactorAndLoginAsync(request.TeacherPhoneNumber, TestApi.DefaultPassword);
+            // Username, phone or email all work as the login name, and the code comes by email.
+            var session = await _api.LoginStaffAsync(new StaffLogin(request.TeacherUsername, TestApi.FirstPassword, request.TeacherEmail));
+            Assert.True(session.Account.MustChangePassword);
             Assert.Equal("Teacher", session.ActiveMembership!.Role);
+            var client = _api.WithToken(session.AccessToken);
 
-            var profile = await _api.WithToken(session.AccessToken).GetAsync("/api/profile");
-            Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
-            Assert.Equal("Teacher", (await TestApi.ReadAsync<TenantProfileDto>(profile)).Role);
+            // Nothing works until the teacher chooses their own password (only the profile and the change itself).
+            await TestApi.AssertProblemAsync(await client.GetAsync("/api/students"), HttpStatusCode.Forbidden, "Auth.PasswordChangeRequired");
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/profile")).StatusCode);
+
+            // The password the owner chose cannot be kept, and the current password must be right.
+            var same = await client.PutAsJsonAsync("/api/account/password",
+                new ChangePasswordRequest { CurrentPassword = TestApi.FirstPassword, NewPassword = TestApi.FirstPassword });
+            await TestApi.AssertProblemAsync(same, HttpStatusCode.BadRequest, "Auth.SamePassword");
+            var wrongCurrent = await client.PutAsJsonAsync("/api/account/password",
+                new ChangePasswordRequest { CurrentPassword = "NotIt12345", NewPassword = TestApi.DefaultPassword });
+            await TestApi.AssertProblemAsync(wrongCurrent, HttpStatusCode.Unauthorized, "Auth.WrongCurrentPassword");
+
+            var change = await client.PutAsJsonAsync("/api/account/password",
+                new ChangePasswordRequest { CurrentPassword = TestApi.FirstPassword, NewPassword = TestApi.DefaultPassword });
+            Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+
+            // The same session now works, and the new password works with the phone and with the email.
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/students")).StatusCode);
+            var byPhone = await _api.LoginStaffAsync(new StaffLogin(request.TeacherPhoneNumber, TestApi.DefaultPassword, request.TeacherEmail));
+            Assert.False(byPhone.Account.MustChangePassword);
+            await _api.LoginStaffAsync(new StaffLogin(request.TeacherEmail.ToUpperInvariant(), TestApi.DefaultPassword, request.TeacherEmail));
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _api.LoginAsync(request.TeacherUsername, TestApi.FirstPassword)).StatusCode);
         }
 
         [Fact]
-        public async Task Invite_code_works_only_once()
+        public async Task Usernames_and_emails_belong_to_one_account_only()
         {
             var admin = await _api.AdminClientAsync();
-            var request = NewTeacherRequest();
-            var created = await TestApi.ReadAsync<CreateTenantResponse>(
-                await TestApi.PostAsync(admin, "/api/admin/tenants", request));
-            var acceptRequest = new AcceptInviteRequest
-            {
-                PhoneNumber = request.TeacherPhoneNumber,
-                InviteCode = created.Invite!.Code,
-                Password = TestApi.DefaultPassword,
-            };
+            var first = NewTeacherRequest();
+            await TestApi.PostAsync(admin, "/api/admin/tenants", first);
 
-            var first = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", acceptRequest);
-            var second = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", acceptRequest);
+            var sameUsername = NewTeacherRequest();
+            sameUsername.TeacherUsername = first.TeacherUsername.ToUpperInvariant();
+            await TestApi.AssertProblemAsync(await TestApi.PostAsync(admin, "/api/admin/tenants", sameUsername), HttpStatusCode.Conflict, "User.UsernameTaken");
 
-            Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
-            await TestApi.AssertProblemAsync(second, HttpStatusCode.Unauthorized, "Auth.InvalidInvite");
-        }
+            var sameEmail = NewTeacherRequest();
+            sameEmail.TeacherEmail = first.TeacherEmail;
+            await TestApi.AssertProblemAsync(await TestApi.PostAsync(admin, "/api/admin/tenants", sameEmail), HttpStatusCode.Conflict, "User.EmailTaken");
 
-        [Fact]
-        public async Task Wrong_or_expired_invite_code_is_refused()
-        {
-            var admin = await _api.AdminClientAsync();
-            var request = NewTeacherRequest();
-            var created = await TestApi.ReadAsync<CreateTenantResponse>(
-                await TestApi.PostAsync(admin, "/api/admin/tenants", request));
-
-            var wrongCode = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-            {
-                PhoneNumber = request.TeacherPhoneNumber,
-                InviteCode = "AAAA-BBBB-CCCC",
-                Password = TestApi.DefaultPassword,
-            });
-            await TestApi.AssertProblemAsync(wrongCode, HttpStatusCode.Unauthorized, "Auth.InvalidInvite");
-
-            try
-            {
-                // The invite is valid for 7 days.
-                _fixture.Clock.Offset = TimeSpan.FromDays(8);
-                var expired = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-                {
-                    PhoneNumber = request.TeacherPhoneNumber,
-                    InviteCode = created.Invite!.Code,
-                    Password = TestApi.DefaultPassword,
-                });
-                await TestApi.AssertProblemAsync(expired, HttpStatusCode.Unauthorized, "Auth.InvalidInvite");
-            }
-            finally
-            {
-                _fixture.Clock.Offset = TimeSpan.Zero;
-            }
+            // A refused registration leaves no teacher behind.
+            var tenants = await TestApi.ReadAsync<List<TenantDto>>(await admin.GetAsync("/api/admin/tenants"));
+            Assert.DoesNotContain(tenants, t => t.Slug == sameUsername.Slug || t.Slug == sameEmail.Slug);
         }
 
         [Theory]
-        [InlineData("short")]            // 5 characters: caught by the request rule (minimum 8)
-        [InlineData("onlyletters")]      // no digit
-        [InlineData("1234567890")]       // no letter
-        public async Task Weak_password_is_refused(string weakPassword)
+        [InlineData("ab")]              // too short
+        [InlineData("has space")]
+        [InlineData("arabic-اسم")]
+        public async Task Invalid_usernames_are_refused(string badUsername)
         {
-            // The password is checked before anything else, so no real invite is needed for this test.
-            var response = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-            {
-                PhoneNumber = TestApi.NextPhone(),
-                InviteCode = "AAAA-BBBB-CCCC",
-                Password = weakPassword,
-            });
+            var admin = await _api.AdminClientAsync();
+            var request = NewTeacherRequest();
+            request.TeacherUsername = badUsername;
+
+            var response = await TestApi.PostAsync(admin, "/api/admin/tenants", request);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("short1")]          // 6 characters: caught by the request rule (minimum 8)
+        [InlineData("onlyletters")]     // no digit
+        [InlineData("1234567890")]      // no letter
+        public async Task A_weak_first_password_is_refused(string weakPassword)
+        {
+            var admin = await _api.AdminClientAsync();
+            var request = NewTeacherRequest();
+            request.TeacherPassword = weakPassword;
+
+            var response = await TestApi.PostAsync(admin, "/api/admin/tenants", request);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]
-        public async Task The_invite_code_itself_is_not_stored()
+        public async Task A_teacher_of_a_second_subject_keeps_their_own_login()
         {
+            var teacher = await _api.CreateTeacherAsync();
             var admin = await _api.AdminClientAsync();
-            var request = NewTeacherRequest();
-            var created = await TestApi.ReadAsync<CreateTenantResponse>(
-                await TestApi.PostAsync(admin, "/api/admin/tenants", request));
+            var second = NewTeacherRequest(phone: teacher.Login.Phone);
 
-            var storedHash = await _api.ReadHubAsync(hub =>
-                hub.Accounts.Where(a => a.PhoneNumber == request.TeacherPhoneNumber).Select(a => a.InviteCodeHash).SingleAsync());
+            var created = await TestApi.ReadAsync<CreateTenantResponse>(await TestApi.PostAsync(admin, "/api/admin/tenants", second));
 
-            var codeWithoutDashes = created.Invite!.Code.Replace("-", "");
-            Assert.NotNull(storedHash);
-            Assert.NotEqual(codeWithoutDashes, storedHash);
+            Assert.True(created.ExistingAccount);
+            Assert.Equal(teacher.Login.Username, created.Tenant.TeacherUsername);
+            var session = await _api.LoginStaffAsync(teacher.Login);
+            Assert.False(session.Account.MustChangePassword);
+            Assert.Equal(2, session.Memberships.Count);
         }
 
         [Fact]
@@ -215,33 +206,66 @@ namespace ELearning.IntegrationTests.Admin
         }
 
         [Fact]
-        public async Task A_new_invite_lets_the_teacher_set_a_new_password_and_ends_old_sessions()
+        public async Task The_owner_sets_a_new_first_password_which_ends_old_sessions_and_must_be_changed()
         {
             var teacher = await _api.CreateTeacherAsync();
             var oldSession = await _api.LoginStaffAsync(teacher.Login);
             var admin = await _api.AdminClientAsync();
 
-            var inviteResponse = await admin.PostAsync($"/api/admin/tenants/{teacher.Tenant.Id}/teacher-invite", null);
-            var invite = await TestApi.ReadAsync<InviteDto>(inviteResponse);
+            var reset = await admin.PutAsJsonAsync($"/api/admin/tenants/{teacher.Tenant.Id}/teacher-password",
+                new ResetPasswordRequest { NewPassword = "OwnerChose99" });
+            Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
 
-            var accept = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-            {
-                PhoneNumber = teacher.Login.Phone,
-                InviteCode = invite.Code,
-                Password = "BrandNewPass9",
-            });
-            Assert.Equal(HttpStatusCode.NoContent, accept.StatusCode);
-
-            // The old password no longer works, the new one does.
-            var oldPassword = await _api.LoginAsync(teacher.Login.Phone, teacher.Login.Password);
-            var newPassword = await _api.LoginAsync(teacher.Login.Phone, "BrandNewPass9");
-            Assert.Equal(HttpStatusCode.Unauthorized, oldPassword.StatusCode);
-            Assert.Equal(HttpStatusCode.OK, newPassword.StatusCode);
+            // The old password no longer works; the new one does, and must be changed.
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _api.LoginAsync(teacher.Login.Phone, teacher.Login.Password)).StatusCode);
+            var session = await _api.LoginStaffAsync(teacher.Login with { Password = "OwnerChose99" });
+            Assert.True(session.Account.MustChangePassword);
 
             // Sessions opened with the old password are closed.
             var oldRefresh = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/refresh",
                 new RefreshRequest { RefreshToken = oldSession.RefreshToken });
             Assert.Equal(HttpStatusCode.Unauthorized, oldRefresh.StatusCode);
+        }
+
+        [Fact]
+        public async Task The_owner_adds_assistants_to_a_teacher_and_can_reset_their_password()
+        {
+            var teacher = await _api.CreateTeacherAsync();
+            var admin = await _api.AdminClientAsync();
+            var phone = TestApi.NextPhone();
+            var email = TestApi.NextEmail();
+
+            for (var i = 1; i <= 2; i++)
+            {
+                var assistantPhone = i == 1 ? phone : TestApi.NextPhone();
+                var create = await TestApi.PostAsync(admin, $"/api/admin/tenants/{teacher.Tenant.Id}/assistants", new ELearning.Shared.DTOs.Teaching.CreateAssistantRequest
+                {
+                    FullName = "Owner assistant " + i,
+                    PhoneNumber = assistantPhone,
+                    Email = i == 1 ? email : TestApi.NextEmail(),
+                    Username = "owner-assistant-" + assistantPhone,
+                    Password = TestApi.FirstPassword,
+                });
+                Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+            }
+
+            var assistants = await TestApi.ReadAsync<List<ELearning.Shared.DTOs.Teaching.AssistantDto>>(
+                await admin.GetAsync($"/api/admin/tenants/{teacher.Tenant.Id}/assistants"));
+            Assert.Equal(2, assistants.Count);
+
+            // The teacher sees the same assistants, and the assistant can log in to this teacher's platform.
+            var teacherView = await TestApi.ReadAsync<List<ELearning.Shared.DTOs.Teaching.AssistantDto>>(
+                await _api.TeacherClient(teacher).GetAsync("/api/assistants"));
+            Assert.Equal(2, teacherView.Count);
+            var assistantSession = await _api.FirstLoginAndChangePasswordAsync(new StaffLogin("owner-assistant-" + phone, TestApi.FirstPassword, email));
+            Assert.Equal(teacher.Tenant.Id, assistantSession.ActiveMembership!.TenantId);
+
+            var first = assistants.Single(a => a.PhoneNumber == phone);
+            var reset = await admin.PutAsJsonAsync($"/api/admin/tenants/{teacher.Tenant.Id}/assistants/{first.Id}/password",
+                new ResetPasswordRequest { NewPassword = "OwnerChose99" });
+            Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+            var afterReset = await _api.LoginStaffAsync(new StaffLogin(phone, "OwnerChose99", email));
+            Assert.True(afterReset.Account.MustChangePassword);
         }
 
         [Fact]

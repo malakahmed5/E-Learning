@@ -57,7 +57,7 @@ export function GroupsPage() {
   }
 
   return (
-    <AppLayout navItems={teacherNavItems(session.activeMembership.role)}>
+    <AppLayout navItems={teacherNavItems(session.activeMembership.role, session.activeMembership.permissions)}>
       <PageHeader
         title={t("groups.title")}
         subtitle={t("groups.subtitle")}
@@ -79,13 +79,13 @@ export function GroupsPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>{t("groups.name")}</th>
-                  <th>{t("groups.grade")}</th>
-                  <th>{t("groups.center")}</th>
-                  <th>{t("groups.lessons")}</th>
-                  <th>{t("groups.students")}</th>
-                  <th>{t("teachers.status")}</th>
-                  <th>{t("common.actions")}</th>
+                  <th scope="col">{t("groups.name")}</th>
+                  <th scope="col">{t("groups.grade")}</th>
+                  <th scope="col">{t("groups.center")}</th>
+                  <th scope="col">{t("groups.lessons")}</th>
+                  <th scope="col">{t("groups.students")}</th>
+                  <th scope="col">{t("teachers.status")}</th>
+                  <th scope="col">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody>

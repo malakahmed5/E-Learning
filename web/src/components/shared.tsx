@@ -1,7 +1,6 @@
 // Larger shared pieces used by several pages: loading data, form controls, paging and the invite code dialog.
 
 import { useCallback, useEffect, useId, useState, type ReactNode, type SelectHTMLAttributes } from "react";
-import type { Invite } from "../api/types";
 import { useI18n } from "../i18n";
 import { Button, Dialog } from "./ui";
 
@@ -108,38 +107,55 @@ export function Pagination({ pageIndex, pageSize, totalCount, onChange }: {
 
 // ---------- Invite code ----------
 
-// Shows a one-time invite code. After this dialog closes, the code cannot be read again.
-// Pass invite = null when the person already had a password and needs no code.
-export function InviteCodeDialog({ invite, body, noInviteText, onClose }: {
-  invite: Invite | null;
-  body: string;
-  noInviteText: string;
+// ---------- New staff logins ----------
+
+// A first password that is easy to read aloud: 4 letters + 4 digits, for example "Kqwm4821".
+// The person must change it at the first login, so it only has to survive until then.
+export function generateFirstPassword(): string {
+  const letters = "abcdefghjkmnpqrstuvwxyz";
+  const random = new Uint32Array(8);
+  crypto.getRandomValues(random);
+  const head = Array.from(random.slice(0, 4), (n) => letters[n % letters.length]).join("");
+  const digits = Array.from(random.slice(4), (n) => String(n % 10)).join("");
+  return head.charAt(0).toUpperCase() + head.slice(1) + digits;
+}
+
+// Shown once after creating a teacher or an assistant, or after setting a new password:
+// the login details to hand over. The person must choose a new password at the first login.
+export function CredentialsDialog({ title, username, password, onClose }: {
+  title: string;
+  username: string | null;
+  password: string;
   onClose: () => void;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
-  async function copyCode(code: string) {
-    await navigator.clipboard.writeText(code);
+  async function copy() {
+    const text = username ? `${t("staff.username")}: ${username}\n${t("staff.firstPassword")}: ${password}` : password;
+    await navigator.clipboard.writeText(text);
     setCopied(true);
   }
 
   return (
-    <Dialog title={t("teachers.inviteTitle")} onClose={onClose} footer={<Button onClick={onClose}>{t("common.close")}</Button>}>
-      {invite === null ? (
-        <p>{noInviteText}</p>
-      ) : (
-        <>
-          <p>{body}</p>
-          <div className="invite-code" dir="ltr">
-            {invite.code}
+    <Dialog title={title} onClose={onClose} footer={<Button onClick={onClose}>{t("common.close")}</Button>}>
+      <p>{t("staff.handOver")}</p>
+      <dl className="details" dir="ltr">
+        {username && (
+          <div>
+            <dt>{t("staff.username")}</dt>
+            <dd className="invite-code">{username}</dd>
           </div>
-          <p className="muted small">{t("teachers.inviteExpires", { date: formatDate(invite.expiresAt) })}</p>
-          <Button variant="secondary" onClick={() => copyCode(invite.code)}>
-            {copied ? t("common.copied") : t("common.copy")}
-          </Button>
-        </>
-      )}
+        )}
+        <div>
+          <dt>{t("staff.firstPassword")}</dt>
+          <dd className="invite-code">{password}</dd>
+        </div>
+      </dl>
+      <p className="muted small">{t("staff.mustChange")}</p>
+      <Button variant="secondary" onClick={copy}>
+        {copied ? t("common.copied") : t("common.copy")}
+      </Button>
     </Dialog>
   );
 }

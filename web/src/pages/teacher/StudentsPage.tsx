@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import * as api from "../../api/endpoints";
 import type { Group, Student, StudentInput } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
@@ -7,7 +8,7 @@ import { CheckboxField, Pagination, SelectField, useLoad } from "../../component
 import { Alert, Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/ar";
-import { isEgyptianMobile } from "../../validation";
+import { isEgyptianMobile, isEmail } from "../../validation";
 import { GRADE_LEVELS, teacherNavItems } from "./teacherNav";
 
 const PAGE_SIZE = 20;
@@ -21,8 +22,10 @@ export function StudentsPage() {
   const { session } = useAuth();
 
   // What the user is typing, and the value we actually search for (set a moment after typing stops).
-  const [searchText, setSearchText] = useState("");
-  const [search, setSearch] = useState("");
+  // The alerts bell opens this page with ?search=<phone> to show one student.
+  const [searchParams] = useSearchParams();
+  const [searchText, setSearchText] = useState(searchParams.get("search") ?? "");
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [groupId, setGroupId] = useState<number | null>(null);
   const [gradeLevel, setGradeLevel] = useState<number | null>(null);
   const [subscription, setSubscription] = useState<"Expired" | "ExpiringSoon" | null>(null);
@@ -85,7 +88,7 @@ export function StudentsPage() {
   async function unlockDevice(student: Student) {
     await runAction(async () => {
       const result = await api.resetStudentDevice(student.id);
-      return t("students.unlocked", { used: String(result.usedInCurrentTerm), limit: String(result.limit) });
+      return t("students.unlocked", { count: String(result.totalResets) });
     });
   }
 
@@ -102,7 +105,7 @@ export function StudentsPage() {
   );
 
   return (
-    <AppLayout navItems={teacherNavItems(session.activeMembership.role)}>
+    <AppLayout navItems={teacherNavItems(session.activeMembership.role, session.activeMembership.permissions)}>
       <PageHeader title={t("students.title")} subtitle={t("students.subtitle")} action={addButton} />
 
       {actionError && <Alert>{actionError}</Alert>}
@@ -177,12 +180,12 @@ export function StudentsPage() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{t("students.name")}</th>
-                    <th>{t("students.phone")}</th>
-                    <th>{t("students.group")}</th>
-                    <th>{t("students.parent")}</th>
-                    <th>{t("teachers.status")}</th>
-                    <th>{t("common.actions")}</th>
+                    <th scope="col">{t("students.name")}</th>
+                    <th scope="col">{t("students.phone")}</th>
+                    <th scope="col">{t("students.group")}</th>
+                    <th scope="col">{t("students.parent")}</th>
+                    <th scope="col">{t("teachers.status")}</th>
+                    <th scope="col">{t("common.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -191,7 +194,10 @@ export function StudentsPage() {
                       <td>
                         <strong>{student.fullName}</strong>
                       </td>
-                      <td dir="ltr">{student.phoneNumber}</td>
+                      <td dir="ltr">
+                        {student.phoneNumber}
+                        <div className={student.email ? "muted small" : "small text-warning"}>{student.email ?? t("students.noEmail")}</div>
+                      </td>
                       <td>
                         {student.groupName}
                         <div className="muted small">{t(`grade.${student.gradeLevel}` as TranslationKey)}</div>
@@ -219,9 +225,12 @@ export function StudentsPage() {
                               {t("common.restore")}
                             </Button>
                           )}
-                          <Button variant="ghost" onClick={() => setPendingAction({ kind: "unlock", student })}>
-                            {t("students.unlockDevice")}
-                          </Button>
+                          {/* Only when a device is linked: before the first login there is nothing to clear. */}
+                          {student.hasDevice && (
+                            <Button variant="ghost" onClick={() => setPendingAction({ kind: "unlock", student })}>
+                              {t("students.unlockDevice")}
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -305,6 +314,8 @@ function StudentDialog({ student, groups, onClose, onSaved }: {
 
   const [fullName, setFullName] = useState(student?.fullName ?? "");
   const [phoneNumber, setPhoneNumber] = useState(student?.phoneNumber ?? "");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<number>(student?.groupId ?? groups[0]?.id ?? 0);
   const [parentName, setParentName] = useState(student?.parentName ?? "");
   // When editing, the parent number starts empty: empty means "keep the saved number".
@@ -322,6 +333,12 @@ function StudentDialog({ student, groups, onClose, onSaved }: {
     setFormError(null);
 
     const phoneIsValid = isEdit || isEgyptianMobile(phoneNumber);
+    // Required when adding (every login sends a code there). When editing, empty keeps the saved email.
+    const emailIsValid = isEdit ? email.trim() === "" || isEmail(email) : isEmail(email);
+    setEmailError(emailIsValid ? null : t("validation.email"));
+    if (!emailIsValid) {
+      return;
+    }
     const parentPhoneMayBeEmpty = isEdit && parentWhatsApp === "";
     const parentPhoneIsValid = parentPhoneMayBeEmpty || isEgyptianMobile(parentWhatsApp);
     setPhoneError(phoneIsValid ? null : t("validation.phone"));
@@ -335,6 +352,7 @@ function StudentDialog({ student, groups, onClose, onSaved }: {
       phoneNumber,
       groupId,
       parentName: parentName.trim(),
+      email: email.trim(),
       parentWhatsApp,
       parentConsent,
       hideFromHonorBoard,
@@ -356,7 +374,7 @@ function StudentDialog({ student, groups, onClose, onSaved }: {
   }
 
   const canSubmit =
-    fullName.trim().length >= 2 && parentName.trim().length >= 2 && groupId > 0 && (isEdit || (phoneNumber !== "" && parentWhatsApp !== ""));
+    fullName.trim().length >= 2 && parentName.trim().length >= 2 && groupId > 0 && (isEdit || (phoneNumber !== "" && parentWhatsApp !== "" && email.trim() !== ""));
 
   return (
     <Dialog title={isEdit ? t("students.edit") : t("students.add")} onClose={onClose}>
@@ -378,6 +396,22 @@ function StudentDialog({ student, groups, onClose, onSaved }: {
           disabled={isEdit}
           required
         />
+
+        {(
+          <Field
+            label={t("students.email")}
+            hint={isEdit ? (student.email ? t("students.emailKeep") : t("students.emailMissing")) : t("students.emailHint")}
+            placeholder={isEdit ? student.email ?? "" : undefined}
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            dir="ltr"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={emailError}
+            maxLength={254}
+          />
+        )}
 
         <SelectField label={t("students.group")} value={groupId} onChange={(event) => setGroupId(Number(event.target.value))}>
           {/* A student in a turned-off group still needs to see their current group in the list. */}

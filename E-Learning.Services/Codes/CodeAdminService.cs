@@ -1,4 +1,5 @@
 using ELearning.Services.Abstraction;
+using ELearning.Services.Email;
 using ELearning.Services.Security;
 using ELearning.Shared.CommonResponses;
 using ELearning.Shared.DTOs;
@@ -20,12 +21,14 @@ namespace ELearning.Services.Codes
 
         private readonly IHubDbContext _hub;
         private readonly ICurrentUser _currentUser;
+        private readonly Mailer _mailer;
         private readonly TimeProvider _clock;
 
-        public CodeAdminService(IHubDbContext hub, ICurrentUser currentUser, TimeProvider clock)
+        public CodeAdminService(IHubDbContext hub, ICurrentUser currentUser, Mailer mailer, TimeProvider clock)
         {
             _hub = hub;
             _currentUser = currentUser;
+            _mailer = mailer;
             _clock = clock;
         }
 
@@ -41,6 +44,9 @@ namespace ELearning.Services.Codes
                     return CodeErrors.RedeemBeforeInPast;
             }
 
+            if (request.AssignedTenantId is not null && !await _hub.Tenants.AnyAsync(t => t.Id == request.AssignedTenantId))
+                return Error.NotFound("Tenant.NotFound", "This teacher was not found.");
+
             var type = request.Type == CodeKind.FreeWeek ? CodeType.FreeWeek : CodeType.Subscription30;
             var values = await CreateUniqueValuesAsync(request.Count);
 
@@ -52,6 +58,7 @@ namespace ELearning.Services.Codes
                 RedeemBefore = redeemBefore,
                 Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
                 CreatedByAccountId = _currentUser.AccountId,
+                AssignedTenantId = request.AssignedTenantId,
                 Codes = values.Select(value => new Code { Value = value }).ToList(),
             };
             _hub.CodeBatches.Add(batch);
@@ -78,6 +85,9 @@ namespace ELearning.Services.Codes
 
             if (query.BatchId is not null)
                 codes = codes.Where(c => c.BatchId == query.BatchId);
+
+            if (query.AssignedTenantId is not null)
+                codes = codes.Where(c => c.Batch.AssignedTenantId == query.AssignedTenantId);
 
             if (query.Type is not null)
             {
@@ -117,6 +127,7 @@ namespace ELearning.Services.Codes
                     RedeemedByName = c.UsedByAccount == null ? null : c.UsedByAccount.FullName,
                     RedeemedByPhone = c.UsedByAccount == null ? null : c.UsedByAccount.PhoneNumber,
                     RedeemedAtTeacher = c.UsedInTenant == null ? null : c.UsedInTenant.DisplayName,
+                    AssignedTeacher = c.Batch.AssignedTenant == null ? null : c.Batch.AssignedTenant.DisplayName,
                 })
                 .ToListAsync();
 
@@ -132,6 +143,9 @@ namespace ELearning.Services.Codes
                     Status = GetState(row.Code.Status, row.Batch.RedeemBefore, now),
                     BatchId = row.Batch.Id,
                     BatchNote = row.Batch.Note,
+                    AssignedTeacher = row.AssignedTeacher,
+                    HandedOutAt = row.Code.HandedOutAt,
+                    HandedOutNote = row.Code.HandedOutNote,
                     CreatedAt = row.Code.CreatedAt,
                     RedeemBefore = row.Batch.RedeemBefore,
                     RedeemedByName = row.RedeemedByName,
@@ -199,6 +213,34 @@ namespace ELearning.Services.Codes
             }
 
             AddAuditLog("CodeRevoked", nameof(Code), codeId, details: null);
+            await _hub.SaveChangesAsync();
+            return Result.Ok();
+        }
+
+        public async Task<Result> SendByEmailAsync(int codeId, SendCodeEmailRequest request)
+        {
+            var code = await _hub.Codes
+                .AsNoTracking()
+                .Include(c => c.Batch)
+                .FirstOrDefaultAsync(c => c.Id == codeId);
+            if (code is null)
+                return CodeErrors.NotFound;
+
+            // Only a code that still works is worth sending.
+            switch (GetState(code.Status, code.Batch.RedeemBefore, UtcNow()))
+            {
+                case CodeState.Redeemed: return CodeErrors.AlreadyUsed;
+                case CodeState.Revoked: return CodeErrors.Revoked;
+                case CodeState.Expired: return CodeErrors.Expired;
+            }
+
+            var email = Mailer.Normalize(request.Email);
+            var message = EmailTemplates.SubscriptionCode(email, SecureCode.Format(code.Value), code.Batch.DurationDays, code.Batch.RedeemBefore);
+            if (!await _mailer.TrySendAsync(message))
+                return CodeErrors.EmailFailed;
+
+            // The log keeps where the code went (masked), never the code itself.
+            AddAuditLog("CodeEmailed", nameof(Code), codeId, new { to = Mailer.MaskEmail(email) });
             await _hub.SaveChangesAsync();
             return Result.Ok();
         }

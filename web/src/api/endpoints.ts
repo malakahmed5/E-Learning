@@ -1,9 +1,27 @@
 // Every API endpoint the website uses, as one small function each.
 // Pages call these functions and never build URLs themselves.
 
-import { apiRequest } from "./client";
+import { apiRequest, apiUpload } from "./client";
 import type {
   AcademicTerm,
+  AttendanceStatus,
+  JoinForm,
+  JoinRequest,
+  MakeUpCandidate,
+  PaymentMode,
+  PublicGroup,
+  ScanResult,
+  StudentCard,
+  TeacherCodeStats,
+  TeacherProfile,
+  TeacherSettings,
+  TenantBranding,
+  DashboardOverview,
+  DashboardSecurity,
+  DashboardTeacher,
+  Board,
+  BoardFilter,
+  TrackingColumn,
   Assistant,
   AuditLogEntry,
   CodeItem,
@@ -22,38 +40,52 @@ import type {
   Student,
   StudentInput,
   CreateTenantResponse,
-  Invite,
+  NewStaffInput,
+  Permission,
+  StaffAlert,
   LoginResponse,
   Session,
   Tenant,
   TenantProfile,
-  TwoFactorSetup,
 } from "./types";
 
 // ---------- Login ----------
 
-export function login(phoneNumber: string, password: string, deviceId: string) {
+// "login" is a mobile number, an email or a username.
+export function login(login: string, password: string, deviceId: string) {
   return apiRequest<LoginResponse>("/api/auth/login", {
     method: "POST",
     anonymous: true,
-    body: { phoneNumber, password, deviceId },
+    body: { login, password, deviceId },
   });
 }
 
-export function setupTwoFactor(challengeToken: string) {
-  return apiRequest<TwoFactorSetup>("/api/auth/two-factor/setup", {
+// Staff: email a new login code (the server allows one per minute).
+export function resendLoginCode(challengeToken: string) {
+  return apiRequest<LoginResponse>("/api/auth/two-factor/resend", {
     method: "POST",
     anonymous: true,
     body: { challengeToken },
   });
 }
 
-export function verifyTwoFactor(challengeToken: string, code: string) {
+// Emails a password reset code. The answer is the same whether or not the number is registered.
+export function forgotPassword(phoneNumber: string) {
+  return apiRequest<void>("/api/auth/forgot-password", { method: "POST", anonymous: true, body: { phoneNumber } });
+}
+
+// Students send the same device id as in the login step.
+export function verifyTwoFactor(challengeToken: string, code: string, deviceId: string) {
   return apiRequest<Session>("/api/auth/two-factor/verify", {
     method: "POST",
     anonymous: true,
-    body: { challengeToken, code },
+    body: { challengeToken, code, deviceId },
   });
+}
+
+// The logged-in person chooses a new password (required when someone else chose the first one).
+export function changePassword(currentPassword: string, newPassword: string) {
+  return apiRequest<void>("/api/account/password", { method: "PUT", body: { currentPassword, newPassword } });
 }
 
 // Also used to choose or switch teacher: pass the teacher's id.
@@ -98,6 +130,9 @@ export function createTenant(input: {
   displayName: string;
   teacherFullName: string;
   teacherPhoneNumber: string;
+  teacherEmail: string;
+  teacherUsername: string;
+  teacherPassword: string;
 }) {
   return apiRequest<CreateTenantResponse>("/api/admin/tenants", { method: "POST", body: input });
 }
@@ -106,8 +141,21 @@ export function setTenantStatus(tenantId: number, isActive: boolean) {
   return apiRequest<void>(`/api/admin/tenants/${tenantId}/status`, { method: "PUT", body: { isActive } });
 }
 
-export function resetTeacherInvite(tenantId: number) {
-  return apiRequest<Invite>(`/api/admin/tenants/${tenantId}/teacher-invite`, { method: "POST" });
+export function resetTeacherPassword(tenantId: number, newPassword: string) {
+  return apiRequest<void>(`/api/admin/tenants/${tenantId}/teacher-password`, { method: "PUT", body: { newPassword } });
+}
+
+// The owner manages a teacher's assistants.
+export function listTenantAssistants(tenantId: number) {
+  return apiRequest<Assistant[]>(`/api/admin/tenants/${tenantId}/assistants`);
+}
+
+export function createTenantAssistant(tenantId: number, input: NewStaffInput) {
+  return apiRequest<CreateAssistantResponse>(`/api/admin/tenants/${tenantId}/assistants`, { method: "POST", body: input });
+}
+
+export function resetTenantAssistantPassword(tenantId: number, assistantId: number, newPassword: string) {
+  return apiRequest<void>(`/api/admin/tenants/${tenantId}/assistants/${assistantId}/password`, { method: "PUT", body: { newPassword } });
 }
 
 export function listAcademicTerms() {
@@ -182,7 +230,11 @@ export function createStudent(input: StudentInput) {
 
 export function updateStudent(studentId: number, input: StudentInput) {
   // An empty parent number tells the API to keep the saved one.
-  const body = { ...input, parentWhatsApp: input.parentWhatsApp === "" ? null : input.parentWhatsApp };
+  const body = {
+    ...input,
+    parentWhatsApp: input.parentWhatsApp === "" ? null : input.parentWhatsApp,
+    email: input.email === "" ? null : input.email,
+  };
   return apiRequest<Student>(`/api/students/${studentId}`, { method: "PUT", body });
 }
 
@@ -198,7 +250,7 @@ export function listAssistants() {
   return apiRequest<Assistant[]>("/api/assistants");
 }
 
-export function createAssistant(input: { fullName: string; phoneNumber: string }) {
+export function createAssistant(input: NewStaffInput) {
   return apiRequest<CreateAssistantResponse>("/api/assistants", { method: "POST", body: input });
 }
 
@@ -213,7 +265,7 @@ export function listAuditLogs(query: { userId: number | null; pageIndex: number;
 // ---------- Subscription codes ----------
 
 // Platform owner.
-export function generateCodes(input: { type: CodeKind; count: number; redeemBefore: string | null; note: string | null }) {
+export function generateCodes(input: { type: CodeKind; count: number; redeemBefore: string | null; note: string | null; assignedTenantId?: number | null }) {
   return apiRequest<GeneratedBatch>("/api/admin/codes/batches", { method: "POST", body: input });
 }
 
@@ -247,4 +299,198 @@ export function redeemCode(code: string) {
 // A new student opens the account with a code and chooses a password.
 export function activateAccount(input: { phoneNumber: string; code: string; password: string; tenantSlug: string | null }) {
   return apiRequest<RedeemResult>("/api/auth/activate", { method: "POST", anonymous: true, body: input });
+}
+// ---------- Monthly tracking board (Module 4) ----------
+
+export function getBoard(query: {
+  groupId: number;
+  year: number;
+  month: number;
+  filter: BoardFilter | null;
+  columnId: number | null;
+  search: string;
+}) {
+  return apiRequest<Board>(`/api/board${toQuery(query)}`);
+}
+
+// status null clears the cell.
+export function setAttendance(studentId: number, date: string, status: AttendanceStatus | null) {
+  return apiRequest<void>("/api/board/attendance", { method: "PUT", body: { studentId, date, status } });
+}
+
+export function closeLesson(groupId: number, date: string) {
+  return apiRequest<{ markedAbsent: number }>("/api/board/attendance/close-lesson", { method: "POST", body: { groupId, date } });
+}
+
+export function setPayment(studentId: number, year: number, month: number, isPaid: boolean) {
+  return apiRequest<void>("/api/board/payments", { method: "PUT", body: { studentId, year, month, isPaid } });
+}
+
+export function setColumnDone(studentId: number, columnId: number, isDone: boolean) {
+  return apiRequest<void>("/api/board/marks", { method: "PUT", body: { studentId, columnId, isDone } });
+}
+
+export function listTrackingColumns(includeArchived: boolean) {
+  return apiRequest<TrackingColumn[]>(`/api/tracking-columns${toQuery({ includeArchived })}`);
+}
+
+export function createTrackingColumn(input: { name: string; gradeLevel: number | null }) {
+  return apiRequest<TrackingColumn>("/api/tracking-columns", { method: "POST", body: input });
+}
+
+export function setTrackingColumnArchived(columnId: number, isArchived: boolean) {
+  return apiRequest<void>(`/api/tracking-columns/${columnId}/archive`, { method: "PUT", body: { isArchived } });
+}
+
+export function setAssistantPermissions(assistantId: number, permissions: Permission[]) {
+  return apiRequest<void>(`/api/assistants/${assistantId}/permissions`, { method: "PUT", body: { permissions } });
+}
+
+export function resetAssistantPassword(assistantId: number, newPassword: string) {
+  return apiRequest<void>(`/api/assistants/${assistantId}/password`, { method: "PUT", body: { newPassword } });
+}
+
+// The staff alerts bell.
+export function listAlerts() {
+  return apiRequest<StaffAlert[]>("/api/alerts");
+}
+
+export function resolveAlert(alertId: number) {
+  return apiRequest<void>(`/api/alerts/${alertId}/resolve`, { method: "POST" });
+}
+
+// Platform owner: email one unused code to a student or a parent.
+export function sendCodeByEmail(codeId: number, email: string) {
+  return apiRequest<void>(`/api/admin/codes/${codeId}/send-email`, { method: "POST", body: { email } });
+}
+
+// ---------- Owner's dashboard ----------
+
+export function getDashboardOverview() {
+  return apiRequest<DashboardOverview>("/api/admin/dashboard");
+}
+
+export function getDashboardTeachers() {
+  return apiRequest<DashboardTeacher[]>("/api/admin/dashboard/teachers");
+}
+
+export function getDashboardSecurity() {
+  return apiRequest<DashboardSecurity>("/api/admin/dashboard/security");
+}
+
+export function unlockAccount(accountId: number) {
+  return apiRequest<void>(`/api/admin/dashboard/accounts/${accountId}/unlock`, { method: "POST" });
+}
+
+export function clearAccountDevice(accountId: number) {
+  return apiRequest<void>(`/api/admin/dashboard/accounts/${accountId}/clear-device`, { method: "POST" });
+}
+
+// ---------- Teacher settings ----------
+
+export function getTeacherSettings() {
+  return apiRequest<TeacherSettings>("/api/settings");
+}
+
+export function setPaymentMode(paymentMode: PaymentMode) {
+  return apiRequest<void>("/api/settings/payment-mode", { method: "PUT", body: { paymentMode } });
+}
+
+// ---------- Board extras ----------
+
+export function setLessonPayment(studentId: number, date: string, isPaid: boolean) {
+  return apiRequest<void>("/api/board/lesson-payments", { method: "PUT", body: { studentId, date, isPaid } });
+}
+
+export function listMakeUpCandidates(groupId: number, search: string) {
+  return apiRequest<MakeUpCandidate[]>(`/api/board/make-up-candidates${toQuery({ groupId, search })}`);
+}
+
+export function addMakeUp(input: { studentId: number; hostGroupId: number; date: string; forDate: string }) {
+  return apiRequest<void>("/api/board/make-ups", { method: "POST", body: input });
+}
+
+export function removeMakeUp(studentId: number, date: string) {
+  return apiRequest<void>(`/api/board/make-ups${toQuery({ studentId, date })}`, { method: "DELETE" });
+}
+
+export function scanCard(groupId: number, cardCode: string) {
+  return apiRequest<ScanResult>("/api/board/scan", { method: "POST", body: { groupId, cardCode } });
+}
+
+export function listStudentCards(groupId: number) {
+  return apiRequest<StudentCard[]>(`/api/board/cards${toQuery({ groupId })}`);
+}
+
+// ---------- Sign-up on the teacher's link ----------
+
+export function getTenantBranding(slug: string) {
+  return apiRequest<TenantBranding>(`/api/auth/tenants/${encodeURIComponent(slug)}`, { anonymous: true });
+}
+
+export function findTenantByDomain(host: string) {
+  return apiRequest<TenantBranding>(`/api/auth/tenants/by-domain${toQuery({ host })}`, { anonymous: true });
+}
+
+export function listPublicGroups(slug: string) {
+  return apiRequest<PublicGroup[]>(`/api/public/teachers/${encodeURIComponent(slug)}/groups`, { anonymous: true });
+}
+
+export function submitJoinRequest(slug: string, form: JoinForm) {
+  return apiRequest<void>(`/api/public/teachers/${encodeURIComponent(slug)}/join`, { method: "POST", anonymous: true, body: form });
+}
+
+export function listJoinRequests() {
+  return apiRequest<JoinRequest[]>("/api/join-requests");
+}
+
+export function approveJoinRequest(requestId: number, groupId: number) {
+  return apiRequest<Student>(`/api/join-requests/${requestId}/approve`, { method: "POST", body: { groupId } });
+}
+
+export function rejectJoinRequest(requestId: number) {
+  return apiRequest<void>(`/api/join-requests/${requestId}/reject`, { method: "POST" });
+}
+
+// ---------- Teacher profile ----------
+
+export function getMyBranding() {
+  return apiRequest<TeacherProfile>("/api/branding");
+}
+
+export function saveMyBranding(input: { subject: string | null; bio: string | null }) {
+  return apiRequest<TeacherProfile>("/api/branding", { method: "PUT", body: input });
+}
+
+// Pictures are sent as form data, so this one does not use the JSON helper.
+export async function uploadBrandingImage(kind: "logo" | "photo", file: File): Promise<TeacherProfile> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<TeacherProfile>(`/api/branding/images/${kind}`, form);
+}
+
+export function removeBrandingImage(kind: "logo" | "photo") {
+  return apiRequest<TeacherProfile>(`/api/branding/images/${kind}`, { method: "DELETE" });
+}
+
+export function setTeacherDomain(tenantId: number, customDomain: string | null) {
+  return apiRequest<void>(`/api/admin/tenants/${tenantId}/domain`, { method: "PUT", body: { customDomain } });
+}
+
+// ---------- The teacher's codes to sell ----------
+
+export function listTeacherCodes(query: { status: CodeState | null; search: string; pageIndex: number; pageSize: number }) {
+  return apiRequest<Paginated<CodeItem>>(`/api/codes${toQuery(query)}`);
+}
+
+export function getTeacherCodeStats() {
+  return apiRequest<TeacherCodeStats>("/api/codes/stats");
+}
+
+export function handOutCode(codeId: number, note: string) {
+  return apiRequest<void>(`/api/codes/${codeId}/hand-out`, { method: "POST", body: { note } });
+}
+
+export function sendTeacherCodeByEmail(codeId: number, email: string) {
+  return apiRequest<void>(`/api/codes/${codeId}/send-email`, { method: "POST", body: { email } });
 }

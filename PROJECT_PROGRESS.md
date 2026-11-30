@@ -3,7 +3,7 @@
 Single source of truth for where the project stands. Updated after every milestone.
 If a session ends, resume from the first module that is not COMPLETE.
 
-Last updated: 2026-11-23
+Last updated: 2026-11-30
 
 ## How we work
 
@@ -20,7 +20,7 @@ Last updated: 2026-11-23
 | Data access | EF Core 8 used directly through `IHubDbContext` and `IELearningDbContext` (no repository layer, decided by the owner) |
 | Database | PostgreSQL 17. One central Hub database + one database per teacher |
 | Errors | Result pattern + `ApiBaseController.HandleResult` + ProblemDetails |
-| Frontend | `web/`: React 18 + TypeScript + Vite 4 (the machine has Node 16, so Vite 5 is not possible yet). Arabic default (RTL) + English |
+| Frontend | `web/`: React 18 + TypeScript + Vite 4 (Vite 4 was chosen when the machine had Node 16; Node is now 24). Arabic default (RTL) + English |
 | Tests | xUnit. Integration tests run against real PostgreSQL test databases |
 
 ## Module map
@@ -30,8 +30,8 @@ Last updated: 2026-11-23
 | 0 | Foundation: solution layout, Result pattern, Hub + per-teacher databases | - | COMPLETE (see evidence below) |
 | 1 | Accounts, login, two-factor, choosing a teacher, platform admin (register teachers) | 0 | COMPLETE |
 | 2 | Teacher management: centers, groups, schedules, students, assistants, audit log | 1 | COMPLETE |
-| 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | NOT STARTED |
-| 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | NOT STARTED |
+| 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | INCOMPLETE (built and tested earlier, evidence was not recorded; database tests must be re-run) |
+| 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | INCOMPLETE (built; database and browser tests written but not run yet) |
 | 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | NOT STARTED |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | NOT STARTED |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
@@ -153,7 +153,79 @@ Not covered: no load test; competitor ideas (Excel import, QR attendance cards) 
 - Normal way: `powershell -File scripts\run-e2e.ps1` (starts everything on temporary databases, runs the tests in short sessions, cleans up).
 - On this development machine, inside the assistant's tool, any single process tree that ran the browser for more than about 70 seconds was frozen and closed from outside (cause not found; an endpoint protection service is running on the machine and may be related). The tests themselves pass. Workaround that was used for the evidence above: `powershell -File scripts\run-e2e.ps1 -ServersOnly` in one terminal, then in `web`: `npx playwright test e2e/accounts-and-login.spec.ts` and after it `npx playwright test e2e/teacher-management.spec.ts`.
 
-## Next: Module 3 — Subscription codes — NOT STARTED (resume here)
+## Session of 2026-11-26: what was found and done
+
+- Module 3 code, design note (`docs/08`), integration tests and browser tests were already in the repository, but this file still said NOT STARTED. On this date: `dotnet build` 0 errors 0 warnings, backend unit tests and frontend unit tests pass. The integration and browser tests were NOT run, because `E-Learning/appsettings.Development.json` (PostgreSQL password, not in git) is missing on this machine.
+- Module 4 was built (see below).
+
+
+## Owner request of 2026-11-26: codes by email + new design — IMPLEMENTED, TESTED 2026-11-30
+
+- Every account has an email (required for teachers and assistants, optional for students). Hub migration `EmailCodes`.
+- Staff login: after the password, a 6-digit code is emailed (10 minutes, works once, wrong codes count towards the lockout, resend at most once a minute). The authenticator app (TOTP) was removed.
+- Invites for teachers and assistants are emailed; the code is no longer shown on screen. Teacher can resend an assistant's invite; admin can resend a teacher's.
+- New "forgot password": emails a reset code (60 minutes). Same answer for unknown numbers.
+- The platform owner can email one unused subscription code from the codes page (logged in the platform audit log, masked address, never the code).
+- An account that already has a password keeps its email when someone adds the same phone again (stops redirecting another person's codes).
+- Sending: Resend (`Email:Provider = Resend`, `Email:ResendApiKey`, `Email:From` with a domain verified in Resend). Without a key, `Provider = File` saves each email in `email-outbox/` (open the .html file to see it).
+- New visual design: `web/src/styles.css`, `components/layouts.tsx`, `components/ui.tsx`, `index.html` (indigo theme, sidebar on desktop, bottom tab bar on phones, dark mode).
+- Evidence on 2026-11-26: `dotnet build` 0 errors 0 warnings; backend unit tests 86 passed (TOTP tests removed, 8 email tests added); frontend 21 passed; `npm run build` passes. Integration tests (rewritten for emailed codes, new tests for resend, forgot password, failed provider, emailing a code) and the 24 browser tests were NOT run: PostgreSQL settings are still missing on this machine. Nothing was checked in a real browser.
+
+
+
+## Owner decisions step 3 (docs/10: D2.1, D4.1/D4.2, D4.6, D2.4/D4.5, D2.3, D1.4, D3.3) — IMPLEMENTED, TESTED 2026-11-30
+
+- D2.1 Permissions per assistant: Students, Groups, Attendance, Payments, ExtraColumns, Codes (flags on the hub membership, read on every request by the tenant middleware; `[RequirePermission]` on actions; `PUT /api/assistants/{id}/permissions`). Existing assistants keep everything (migration default 63). The board hides payments/columns the assistant may not see; the menu hides pages.
+- D4.1/D4.2 Payment per month or per lesson: teacher settings table (one row), asked on the teacher's first visit (`/setup`), changeable on "My page". Per lesson: `lesson_payments`, `PUT /api/board/lesson-payments`; the Unpaid filter follows the mode.
+- D4.6 Make-up: attendance status MadeUp; a visit record in the host group with `make_up_for_date`; `POST/DELETE /api/board/make-ups`, candidates search; guests listed under the host board.
+- D2.4/D4.5 QR cards: `students.card_code` made when cards are first printed (`/cards?groupId=`), scanning (`POST /api/board/scan`) with the phone camera (BarcodeDetector, Chrome) or by typing the code.
+- D2.3 Sign-up on the teacher's link (`/t/<slug>`, public `/api/public/teachers/{slug}/groups|join`), waiting list for staff (`/join-requests`), approve into a group of the same grade, or reject.
+- D1.4 Teacher profile: subject, bio, logo and photo (hub `tenant_images`, PNG/JPEG/WebP checked from the file, max 1 MB), public page `/t/<slug>`; owner sets a custom domain (`PUT /api/admin/tenants/{id}/domain`), the website looks it up (`/api/auth/tenants/by-domain`, `VITE_MAIN_HOSTS`). DNS and hosting are still needed for a real domain.
+- D3.3 Teachers selling codes: owner assigns a batch to a teacher; such codes work only at that teacher (`Code.OtherTeacher`); teacher page `/codes` (stats, hand out with a note, email a code).
+- Migrations: hub `PermissionsBrandingCodeSales`; teacher `PaymentsMakeUpsCardsJoin`.
+- Evidence on 2026-11-30: `dotnet build` 0 errors 0 warnings; backend unit tests 86 passed; frontend 21 passed; `npm run build` passes; new integration test files (AssistantPermissionsTests, BoardExtrasTests, JoinRequestTests, BrandingAndTeacherCodesTests) compile; 24 browser tests listed (01 now also answers the payment question). NOT run: integration and browser tests. Nothing checked in a real browser; the camera scanner was never tried on a phone.
+
+Next: run every test against PostgreSQL (password still missing in appsettings.Development.json), then the questions for Module 5.
+
+## Owner decisions L1 to L11 (docs/10): step 1 (login and accounts) and step 2 (owner's dashboard) — IMPLEMENTED, TESTED 2026-11-30
+
+Step 1, login and accounts:
+- Login box takes mobile number, email or username. Usernames and emails are unique (case-insensitive, stored lower case).
+- Every login (owner, teacher, assistant, student) needs the code sent by email. Students must send the same device id with the code.
+- Email is required for new students; the teacher can replace a student's email, an assistant can only fill a missing one.
+- Teachers and assistants are created with a username and a first password (by the owner, or by the teacher for assistants). They must change it at the first login: until then the API answers 403 `Auth.PasswordChangeRequired` (except `/api/profile` and `/api/account`). Emailed invites for staff are gone; "forgot password" still emails a reset code.
+- Owner and teacher can set a new first password (`PUT /api/admin/tenants/{id}/teacher-password`, `.../assistants/{id}/password`, `PUT /api/assistants/{id}/password`).
+- Student on a second device: refused, the first device is logged out at once (middleware returns `Auth.DeviceBlocked`), the account stays locked, and an alert is written in the teacher database of every teacher of that student (bell for teacher and assistants, `GET /api/alerts`). Clearing the device (assistant, teacher or owner) unlocks it and closes the alert. No limit per term.
+- Migrations: hub `UsernamesAndDeviceLock`, `AccountLastLogin`; teacher `StaffAlerts`. The owner's username comes from `SeedAdmin:Username` (default `admin`).
+
+Step 2, owner's dashboard (`/admin/dashboard`, `GET /api/admin/dashboard`, `/teachers`, `/security`):
+- Numbers: teachers, assistants, students, new this week, active / ended / not activated subscriptions (read from every teacher database), codes, expected income = 30-day codes used x `Platform:StudentMonthlyFee` (50), new students per week (8 weeks).
+- Per teacher: students, groups, assistants, codes, income, teacher's last login.
+- Security: two-device locks (clear device), wrong-password locks (unlock), latest platform actions. Owner actions are now logged (TeacherRegistered, TeacherTurnedOn/Off, password resets, assistants added, unlocks).
+
+Evidence on 2026-11-30: `dotnet build` 0 errors 0 warnings; backend unit tests 86 passed; frontend unit tests 21 passed; `npm run build` passes; integration tests rewritten and added (device lock, alerts, usernames, first password, owner dashboard) and compile; 24 browser tests listed. NOT run: integration and browser tests (PostgreSQL password still a placeholder in E-Learning/appsettings.Development.json). Nothing checked in a real browser.
+
+Next: step 3 (D2.1 permissions per assistant, D4.1/D4.2 payment per lesson or per month, D4.6 make-up lessons, D4.5/D2.4 QR cards, D2.3 student self-registration, D1.4 teacher branding, D3.3 teachers selling codes), then the questions for Module 5.
+
+## Module 4 — Monthly tracking board — INCOMPLETE (resume here)
+
+Requirements: features PDF, "المساعد" section (monthly board, attendance present/late/absent, payment, extra columns, quick filters, every assistant click logged). Design notes: `docs/09-module-4-tracking-board.md`.
+
+| Gate | Status | Evidence (executed on 2026-11-26) |
+|---|---|---|
+| 1 Research | done | features PDF; competitor notes in docs/research (QR cards, cash closing: not built, listed as limits) |
+| 2 Design | done | docs/09 |
+| 3 Implementation: backend | done | 4 new tables (migration `TrackingBoard`), `TrackingBoardService`, `TrackingColumnService`, `LessonCalendar`, 2 controllers. `dotnet build`: 0 errors, 0 warnings |
+| 3 Implementation: frontend | done | `web/src/pages/teacher/BoardPage.tsx` + `boardLogic.ts`, menu link "اللوحة الشهرية", Arabic and English. `npm run build` passes |
+| 4 Unit tests | done | backend 94 passed (11 new: lesson dates, Saturday week, Egypt date in winter and summer time). frontend 21 passed (6 new) |
+| 5 Integration tests | PASSED 2026-11-30 | `tests/ELearning.IntegrationTests/Tracking/TrackingBoardTests.cs`, 14 tests incl. concurrent clicks, assistant activity log, student 403. Compile cleanly. Needs PostgreSQL settings |
+| 6 End-to-end tests | PASSED 2026-11-30 | `web/e2e/04-tracking-board.spec.ts`, 3 tests (Playwright lists them). Needs PostgreSQL settings |
+| 7 Code review | done (self-review) | fixes: filter reset when changing group; activity log shows Arabic/English names for the new record types |
+| 8 Regression | NOT DONE | needs gates 5 and 6 |
+
+To finish Modules 3 and 4: create `E-Learning/appsettings.Development.json` from `appsettings.Development.example.json`, then run `dotnet test E-Learning.sln` and `powershell -File scripts\run-e2e.ps1`, fix what fails, and record the numbers here.
+
+## Module 3 — Subscription codes — INCOMPLETE (see the session note above)
 Requested: the platform owner generates two code types (30-day subscription, free week of 7 days), one or many per batch, optional last date to redeem, searchable table, copy and export, statuses Available / Redeemed / Expired / Revoked, who redeemed and when, revoke unused codes, statistics per type, audit log of generate / redeem / revoke, student redemption screen showing type, start and end dates. Tests must include concurrent redemption.
 
 Already in place: hub tables `code_batches` and `codes` (with a concurrency token), secure code generator `SecureCode` (unit tested), teacher table `subscription_periods`.
@@ -177,6 +249,16 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Full test run of 2026-11-30 (guide: docs/11-platform-guide-and-testing.md)
+
+- Backend unit tests: 111 passed (25 new in `tests/ELearning.UnitTests/Rules/Step3RulesTests.cs`).
+- Integration (white-box) tests on real PostgreSQL: 213 passed (final run before the commit). First run: 210/212; the 2 failures were test timing (60-second email interval), fixed in the tests.
+- Browser (black-box) tests: 28 passed on fresh databases, including the new `web/e2e/05-roles-and-rules.spec.ts` (visitor join, assistant without permissions, student second device, codes sold by the teacher). `99-screenshots.spec.ts` refreshes `docs/screenshots` (34 pictures).
+- Mock server: `web/mock/` (`npm run mock`), 15 HTTP tests in `web/src/api/mockApi.test.ts`, 5 browser checks in `web/e2e/mock-smoke.spec.ts` (run by hand).
+- Frontend unit tests: 21 passed. `npm run build` OK.
+- Real problems found and fixed: table headers were not exposed as column headers (added scope="col", 61 places); login subtitle said "mobile number" only; menu items without icons.
+- Still not checked: QR camera scan on a real phone.
+
 ## Research
 
 - Competitor research: DONE on 2026-11-22, in `docs/research/competitor-research.md` (about 30 products, feature matrix against the 8 closest, sources). Nothing was tested hands-on: "verified" there means stated in a published source.
@@ -195,9 +277,10 @@ Existing today from Module 1: admin login with two-factor, list of teachers, reg
 | Video / live streaming provider account | Module 9 | not requested yet |
 | Paymob merchant account | Module 10 | not requested yet |
 | Hosting inside Egypt | data residency claim | not configured; do not claim it yet |
+| Email sending: Gmail App Password (Provider=Smtp, chosen 2026-11-26) or a Resend key | login codes, invites, password reset, emailed subscription codes | Gmail SMTP working (test email sent); App Password is in appsettings.Development.json (gitignored). Rotate it before going live |
 
 ## Known issues
 
-- `git` is not installed on this machine, so there is no version history. Installing git is strongly recommended.
-- Node is version 16 (old). Upgrading to Node 20+ would allow newer frontend tooling.
+- git is now installed (checked 2026-11-26); the project has a history from commit "Add project files.".
+- Node is now version 24 (checked 2026-11-26). The frontend still uses Vite 4; upgrading to Vite 5+ is now possible but not done.
 - The unused empty projects `E-LearningHub.API`, `.Presentation`, `.Services`, `.Services.Abstraction`, `.Shared` and the orphan folder `E-Learning.Infrastructure` are still in the solution folder.

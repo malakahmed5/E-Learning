@@ -79,6 +79,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -103,9 +108,31 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_platform_admin");
 
+                    b.Property<DateTime?>("LastCodeEmailAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_code_email_at");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_login_at");
+
                     b.Property<DateTime?>("LockoutEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lockout_ends_at");
+
+                    b.Property<DateTime?>("LoginCodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("login_code_expires_at");
+
+                    b.Property<string>("LoginCodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("login_code_hash")
+                        .IsFixedLength();
+
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("boolean")
+                        .HasColumnName("must_change_password");
 
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(500)
@@ -118,29 +145,31 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(15)")
                         .HasColumnName("phone_number");
 
-                    b.Property<DateTime?>("TwoFactorConfirmedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("two_factor_confirmed_at");
-
-                    b.Property<long?>("TwoFactorLastStep")
-                        .HasColumnType("bigint")
-                        .HasColumnName("two_factor_last_step");
-
-                    b.Property<string>("TwoFactorSecret")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("two_factor_secret");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("username");
+
                     b.HasKey("Id")
                         .HasName("pk_accounts");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_email")
+                        .HasFilter("email IS NOT NULL");
 
                     b.HasIndex("PhoneNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_accounts_phone_number");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_username")
+                        .HasFilter("username IS NOT NULL");
 
                     b.ToTable("accounts", (string)null);
                 });
@@ -150,6 +179,10 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<int>("AccountId")
                         .HasColumnType("integer")
                         .HasColumnName("account_id");
+
+                    b.Property<DateTime?>("BlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_at");
 
                     b.Property<DateTime>("BoundAt")
                         .HasColumnType("timestamp with time zone")
@@ -183,6 +216,14 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("HandedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handed_out_at");
+
+                    b.Property<string>("HandedOutNote")
+                        .HasColumnType("text")
+                        .HasColumnName("handed_out_note");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -245,6 +286,10 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AssignedTenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("assigned_tenant_id");
+
                     b.Property<int>("Count")
                         .HasColumnType("integer")
                         .HasColumnName("count");
@@ -281,6 +326,9 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_code_batches");
 
+                    b.HasIndex("AssignedTenantId")
+                        .HasDatabaseName("ix_code_batches_assigned_tenant_id");
+
                     b.HasIndex("CreatedByAccountId")
                         .HasDatabaseName("ix_code_batches_created_by_account_id");
 
@@ -301,7 +349,7 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AcademicTermId")
+                    b.Property<int?>("AcademicTermId")
                         .HasColumnType("integer")
                         .HasColumnName("academic_term_id");
 
@@ -411,6 +459,10 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("account_id");
 
+                    b.Property<int>("AssistantPermissions")
+                        .HasColumnType("integer")
+                        .HasColumnName("assistant_permissions");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -514,6 +566,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Bio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("bio");
+
                     b.Property<string>("ConnectionString")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -523,6 +580,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("CustomDomain")
+                        .HasMaxLength(253)
+                        .HasColumnType("character varying(253)")
+                        .HasColumnName("custom_domain");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -539,11 +601,21 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("logo_url");
 
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("photo_url");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("slug");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("subject");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -552,11 +624,47 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_tenants");
 
+                    b.HasIndex("CustomDomain")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenants_custom_domain")
+                        .HasFilter("custom_domain IS NOT NULL");
+
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_tenants_slug");
 
                     b.ToTable("tenants", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.TenantImage", b =>
+                {
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("TenantId", "Kind")
+                        .HasName("pk_tenant_images");
+
+                    b.ToTable("tenant_images", (string)null);
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.AccountDevice", b =>
@@ -601,12 +709,20 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("ELearningHub.Core.Entities.CodeBatch", b =>
                 {
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "AssignedTenant")
+                        .WithMany()
+                        .HasForeignKey("AssignedTenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_code_batches_tenants_assigned_tenant_id");
+
                     b.HasOne("ELearningHub.Core.Entities.Account", "CreatedByAccount")
                         .WithMany()
                         .HasForeignKey("CreatedByAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_code_batches_accounts_created_by_account_id");
+
+                    b.Navigation("AssignedTenant");
 
                     b.Navigation("CreatedByAccount");
                 });
@@ -617,7 +733,6 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("AcademicTermId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_device_resets_academic_terms_academic_term_id");
 
                     b.HasOne("ELearningHub.Core.Entities.Account", "Account")
@@ -692,6 +807,18 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_refresh_tokens_accounts_account_id");
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.TenantImage", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_images_tenants_tenant_id");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.Account", b =>

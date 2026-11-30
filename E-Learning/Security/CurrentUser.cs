@@ -16,10 +16,19 @@ namespace ELearning.API.Security
         bool IAuditActor.ShouldAudit => Role == AppRoles.Assistant && TenantUserId is not null;
 
         private readonly ClaimsPrincipal? _user;
+        private readonly ELearning.API.Tenancy.TenantContext _tenant;
 
-        public CurrentUser(IHttpContextAccessor httpContextAccessor)
+        public CurrentUser(IHttpContextAccessor httpContextAccessor, ELearning.API.Tenancy.TenantContext tenant)
         {
             _user = httpContextAccessor.HttpContext?.User;
+            _tenant = tenant;
+        }
+
+        public bool Can(AssistantPermission permission)
+        {
+            if (Role == AppRoles.Teacher)
+                return true;
+            return Role == AppRoles.Assistant && _tenant.Permissions.HasFlag(permission);
         }
 
         public int AccountId => ReadNumber(AppClaims.AccountId) ?? 0;

@@ -18,8 +18,8 @@ using System.Text.Json.Serialization;
 
 namespace ELearning.IntegrationTests.Infrastructure
 {
-    // A staff account the tests can log in with (the secret is what the authenticator app would hold).
-    public record StaffLogin(string Phone, string Password, string TwoFactorSecret);
+    // A staff account the tests can log in with. Login codes are read from the fake inbox of Email.
+    public record StaffLogin(string Phone, string Password, string Email, string? Username = null);
 
     // Session is the teacher's logged-in session, ready to use (so tests do not need to log in again).
     public record CreatedTeacher(TenantDto Tenant, StaffLogin Login, SessionDto Session);
@@ -30,6 +30,9 @@ namespace ELearning.IntegrationTests.Infrastructure
     {
         public const string DefaultPassword = "Password123";
 
+        // The first password the owner or the teacher gives a new teacher or assistant (it must be changed at once).
+        public const string FirstPassword = "FirstPass123";
+
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
@@ -39,12 +42,8 @@ namespace ELearning.IntegrationTests.Infrastructure
         private static int _slugCounter;
         private static readonly SemaphoreSlim AdminLock = new(1, 1);
         private static SessionDto? _adminSession;
-        private static string? _adminSecret;
         private static readonly SemaphoreSlim SharedTeacherLock = new(1, 1);
         private static CreatedTeacher? _sharedTeacher;
-
-        // Last two-factor time step used per secret, so a helper never sends the same code twice.
-        private static readonly Dictionary<string, long> LastUsedStep = new();
 
         private readonly ApiFixture _fixture;
 
@@ -99,85 +98,94 @@ namespace ELearning.IntegrationTests.Infrastructure
             return "teacher-" + Interlocked.Increment(ref _slugCounter);
         }
 
+        public static string NextEmail()
+        {
+            return "person" + Interlocked.Increment(ref _phoneCounter) + "@elearning.test";
+        }
+
+        // ---------- Emails ----------
+
+        public FakeEmailSender Emails => _fixture.Emails;
+
+        // People added straight to the database (AddMemberAsync) get this email.
+        public static string EmailFor(string phone) => phone + "@elearning.test";
+
+        public static StaffLogin MemberLogin(string phone) => new(phone, DefaultPassword, EmailFor(phone));
+
         // ---------- Logging in ----------
 
-        public async Task<HttpResponseMessage> LoginAsync(string phone, string password, string? deviceId = null)
+        // "login" is a mobile number, an email or a username.
+        public async Task<HttpResponseMessage> LoginAsync(string login, string password, string? deviceId = null)
         {
             return await PostAsync(Anonymous(), "/api/auth/login", new LoginRequest
             {
-                PhoneNumber = phone,
+                Login = login,
                 Password = password,
                 DeviceId = deviceId,
             });
         }
 
+        // Student login: password on the device, then the code from the student's email, from the same device.
         public async Task<SessionDto> LoginStudentAsync(string phone, string deviceId, string password = DefaultPassword)
         {
             var response = await LoginAsync(phone, password, deviceId);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var login = await ReadAsync<LoginResponse>(response);
-            Assert.Equal(LoginStatus.Authenticated, login.Status);
-            return login.Session!;
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.OK, "Student login failed: " + (int)response.StatusCode + " " + body);
+            var login = JsonSerializer.Deserialize<LoginResponse>(body, JsonOptions)!;
+            Assert.Equal(LoginStatus.TwoFactorRequired, login.Status);
+
+            var email = await ReadHubAsync(hub => hub.Accounts.Where(a => a.PhoneNumber == phone).Select(a => a.Email!).SingleAsync());
+            var verify = await VerifyTwoFactorAsync(login.ChallengeToken!, Emails.LatestLoginCode(email), deviceId);
+            Assert.Equal(HttpStatusCode.OK, verify.StatusCode);
+            return await ReadAsync<SessionDto>(verify);
         }
 
-        // Full staff login: password, then the code from the "authenticator app".
+        // Full staff login: password, then the 6-digit code from the email.
         public async Task<SessionDto> LoginStaffAsync(StaffLogin staff)
         {
             var loginResponse = await LoginAsync(staff.Phone, staff.Password);
+            Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
             var login = await ReadAsync<LoginResponse>(loginResponse);
             Assert.Equal(LoginStatus.TwoFactorRequired, login.Status);
 
-            var verifyResponse = await VerifyTwoFactorAsync(login.ChallengeToken!, NextCode(staff.TwoFactorSecret));
+            var verifyResponse = await VerifyTwoFactorAsync(login.ChallengeToken!, Emails.LatestLoginCode(staff.Email));
             Assert.Equal(HttpStatusCode.OK, verifyResponse.StatusCode);
             return await ReadAsync<SessionDto>(verifyResponse);
         }
 
-        public Task<HttpResponseMessage> VerifyTwoFactorAsync(string challengeToken, string code)
+        public Task<HttpResponseMessage> VerifyTwoFactorAsync(string challengeToken, string code, string? deviceId = null)
         {
             return PostAsync(Anonymous(), "/api/auth/two-factor/verify", new TwoFactorVerifyRequest
             {
                 ChallengeToken = challengeToken,
                 Code = code,
+                DeviceId = deviceId,
             });
         }
 
-        // First-time staff login: sets up the authenticator secret and returns it with the session.
-        public async Task<(SessionDto Session, string Secret)> SetUpTwoFactorAndLoginAsync(string phone, string password)
+        // First login of a person whose password someone else chose: log in with it, then choose DefaultPassword.
+        // The session from that login keeps working after the change.
+        public async Task<SessionDto> FirstLoginAndChangePasswordAsync(StaffLogin withFirstPassword)
         {
-            var loginResponse = await LoginAsync(phone, password);
-            var login = await ReadAsync<LoginResponse>(loginResponse);
-            Assert.Equal(LoginStatus.TwoFactorSetupRequired, login.Status);
+            var session = await LoginStaffAsync(withFirstPassword);
+            Assert.True(session.Account.MustChangePassword);
 
-            var setupResponse = await PostAsync(Anonymous(), "/api/auth/two-factor/setup",
-                new TwoFactorSetupRequest { ChallengeToken = login.ChallengeToken! });
-            Assert.Equal(HttpStatusCode.OK, setupResponse.StatusCode);
-            var setup = await ReadAsync<TwoFactorSetupResponse>(setupResponse);
-
-            var verifyResponse = await VerifyTwoFactorAsync(login.ChallengeToken!, NextCode(setup.Secret));
-            Assert.Equal(HttpStatusCode.OK, verifyResponse.StatusCode);
-            return (await ReadAsync<SessionDto>(verifyResponse), setup.Secret);
+            var change = await WithToken(session.AccessToken).PutAsJsonAsync("/api/account/password",
+                new ChangePasswordRequest { CurrentPassword = withFirstPassword.Password, NewPassword = DefaultPassword }, JsonOptions);
+            Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+            return session;
         }
 
-        // Gives a code that was not used before for this secret.
-        // The API refuses a code twice, so the second login inside the same 30 seconds uses the next step's code
-        // (the API accepts one step ahead).
-        public string NextCode(string secret)
+        // Sets the password with the code from the newest invite or reset email.
+        public async Task AcceptEmailedInviteAsync(string phone, string email, string password = DefaultPassword)
         {
-            var step = Totp.GetStep(_fixture.Clock.GetUtcNow());
-
-            lock (LastUsedStep)
+            var accept = await PostAsync(Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
             {
-                if (LastUsedStep.TryGetValue(secret, out var lastStep) && lastStep >= step)
-                    step = lastStep + 1;
-
-                LastUsedStep[secret] = step;
-            }
-            return Totp.GetCode(secret, step);
-        }
-
-        public string CurrentCode(string secret)
-        {
-            return Totp.GetCode(secret, Totp.GetStep(_fixture.Clock.GetUtcNow()));
+                PhoneNumber = phone,
+                InviteCode = Emails.LatestLongCode(email),
+                Password = password,
+            });
+            Assert.Equal(HttpStatusCode.NoContent, accept.StatusCode);
         }
 
         // The platform admin session, created once and shared by all tests.
@@ -186,12 +194,7 @@ namespace ELearning.IntegrationTests.Infrastructure
             await AdminLock.WaitAsync();
             try
             {
-                if (_adminSession is null)
-                {
-                    var (session, secret) = await SetUpTwoFactorAndLoginAsync(ApiFixture.AdminPhone, ApiFixture.AdminPassword);
-                    _adminSession = session;
-                    _adminSecret = secret;
-                }
+                _adminSession ??= await LoginStaffAsync(AdminLogin);
                 return _adminSession;
             }
             finally
@@ -200,10 +203,12 @@ namespace ELearning.IntegrationTests.Infrastructure
             }
         }
 
+        public static StaffLogin AdminLogin => new(ApiFixture.AdminPhone, ApiFixture.AdminPassword, ApiFixture.AdminEmail);
+
         public async Task<StaffLogin> AdminLoginDetailsAsync()
         {
             await AdminSessionAsync();
-            return new StaffLogin(ApiFixture.AdminPhone, ApiFixture.AdminPassword, _adminSecret!);
+            return AdminLogin;
         }
 
         public async Task<HttpClient> AdminClientAsync()
@@ -215,11 +220,12 @@ namespace ELearning.IntegrationTests.Infrastructure
         // ---------- Preparing data ----------
 
         // Registers a teacher through the real admin endpoint (this creates a real database),
-        // then accepts the invite and sets up two-factor, like a real teacher would.
+        // then sets the password with the emailed invite and logs in with the emailed code, like a real teacher.
         public async Task<CreatedTeacher> CreateTeacherAsync(string? displayName = null)
         {
             var admin = await AdminClientAsync();
             var phone = NextPhone();
+            var email = NextEmail();
             var slug = NextSlug();
 
             var createResponse = await PostAsync(admin, "/api/admin/tenants", new CreateTenantRequest
@@ -228,20 +234,16 @@ namespace ELearning.IntegrationTests.Infrastructure
                 DisplayName = displayName ?? "Teacher " + slug,
                 TeacherFullName = "Mr " + slug,
                 TeacherPhoneNumber = phone,
+                TeacherEmail = email,
+                TeacherUsername = slug,
+                TeacherPassword = FirstPassword,
             });
-            Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
-            var created = await ReadAsync<CreateTenantResponse>(createResponse);
+            var createBody = await createResponse.Content.ReadAsStringAsync();
+            Assert.True(createResponse.StatusCode == HttpStatusCode.OK, "Registering a teacher failed: " + createBody);
+            var created = JsonSerializer.Deserialize<CreateTenantResponse>(createBody, JsonOptions)!;
 
-            var acceptResponse = await PostAsync(Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-            {
-                PhoneNumber = phone,
-                InviteCode = created.Invite!.Code,
-                Password = DefaultPassword,
-            });
-            Assert.Equal(HttpStatusCode.NoContent, acceptResponse.StatusCode);
-
-            var (session, secret) = await SetUpTwoFactorAndLoginAsync(phone, DefaultPassword);
-            return new CreatedTeacher(created.Tenant, new StaffLogin(phone, DefaultPassword, secret), session);
+            var session = await FirstLoginAndChangePasswordAsync(new StaffLogin(slug, FirstPassword, email));
+            return new CreatedTeacher(created.Tenant, new StaffLogin(phone, DefaultPassword, email, slug), session);
         }
 
         // ---------- Teacher management helpers (Module 2) ----------
@@ -251,25 +253,25 @@ namespace ELearning.IntegrationTests.Infrastructure
             return WithToken(teacher.Session.AccessToken);
         }
 
-        // The teacher adds an assistant through the API; the assistant accepts the invite and sets up two-factor.
+        // The teacher adds an assistant through the API; the assistant uses the emailed invite and logs in.
         public async Task<(StaffLogin Login, SessionDto Session, AssistantDto Assistant)> CreateAssistantAsync(CreatedTeacher teacher)
         {
             var phone = NextPhone();
-            var response = await PostAsync(TeacherClient(teacher), "/api/assistants",
-                new CreateAssistantRequest { FullName = "Assistant " + phone, PhoneNumber = phone });
+            var email = NextEmail();
+            var username = "assistant" + phone;
+            var response = await PostAsync(TeacherClient(teacher), "/api/assistants", new CreateAssistantRequest
+            {
+                FullName = "Assistant " + phone,
+                PhoneNumber = phone,
+                Email = email,
+                Username = username,
+                Password = FirstPassword,
+            });
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var created = await ReadAsync<CreateAssistantResponse>(response);
 
-            var accept = await PostAsync(Anonymous(), "/api/auth/accept-invite", new AcceptInviteRequest
-            {
-                PhoneNumber = phone,
-                InviteCode = created.Invite!.Code,
-                Password = DefaultPassword,
-            });
-            Assert.Equal(HttpStatusCode.NoContent, accept.StatusCode);
-
-            var (session, secret) = await SetUpTwoFactorAndLoginAsync(phone, DefaultPassword);
-            return (new StaffLogin(phone, DefaultPassword, secret), session, created.Assistant);
+            var session = await FirstLoginAndChangePasswordAsync(new StaffLogin(username, FirstPassword, email));
+            return (new StaffLogin(phone, DefaultPassword, email, username), session, created.Assistant);
         }
 
         public async Task<GroupDto> CreateGroupAsync(HttpClient staff, string? name = null, int gradeLevel = 1, int? centerId = null)
@@ -300,6 +302,7 @@ namespace ELearning.IntegrationTests.Infrastructure
                 ParentName = "Parent of " + phone,
                 ParentWhatsApp = "01155501234",
                 ParentConsent = true,
+                Email = EmailFor(phone),
             };
         }
 
@@ -309,6 +312,11 @@ namespace ELearning.IntegrationTests.Infrastructure
             var body = await response.Content.ReadAsStringAsync();
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Creating a student failed: {(int)response.StatusCode} {body}");
             return JsonSerializer.Deserialize<StudentDto>(body, JsonOptions)!;
+        }
+
+        public async Task<StudentDto> GetStudentAsync(HttpClient staff, int studentId)
+        {
+            return await ReadAsync<StudentDto>(await staff.GetAsync($"/api/students/{studentId}"));
         }
 
         // Gives an account a password directly, as if the student had activated it
@@ -373,7 +381,7 @@ namespace ELearning.IntegrationTests.Infrastructure
             var account = await hub.Accounts.FirstOrDefaultAsync(a => a.PhoneNumber == phone);
             if (account is null)
             {
-                account = new Account { FullName = fullName, PhoneNumber = phone };
+                account = new Account { FullName = fullName, PhoneNumber = phone, Email = EmailFor(phone) };
                 account.PasswordHash = passwordHasher.HashPassword(account, DefaultPassword);
                 hub.Accounts.Add(account);
                 await hub.SaveChangesAsync();

@@ -27,11 +27,10 @@ namespace ELearning.Services.Teaching
         public static Error RegistrationFailed => Error.Failure("User.RegistrationFailed", "The person could not be added. Please try again.");
 
         // Devices
-        public static Error NoCurrentTerm => Error.Conflict("Device.NoCurrentTerm", "There is no school term for today's date. Ask the platform team to add it.");
-        public static Error DeviceLimitReached => Error.Conflict("Device.LimitReached", "This student has already changed device twice this term.");
         public static Error DeviceNotLinked => Error.Conflict("Device.NotLinked", "This student has no linked device, so there is nothing to unlock.");
 
         // Assistants
         public static Error AssistantNotFound => Error.NotFound("Assistant.NotFound", "This assistant was not found.");
+        public static Error EmailMissing => Error.Conflict("User.EmailMissing", "This person has no email, so no code can be sent.");
     }
 }

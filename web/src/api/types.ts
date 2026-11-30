@@ -1,7 +1,7 @@
 // The shapes of the data the API sends and receives.
 // They mirror the C# classes in the ELearning.Shared project. Keep the two in sync.
 
-export type LoginStatus = "Authenticated" | "TwoFactorRequired" | "TwoFactorSetupRequired";
+export type LoginStatus = "Authenticated" | "TwoFactorRequired";
 
 export type Role = "Teacher" | "Assistant" | "Student";
 
@@ -10,6 +10,10 @@ export interface Account {
   fullName: string;
   phoneNumber: string;
   isPlatformAdmin: boolean;
+  username: string | null;
+  email: string | null;
+  // True when someone else chose the password: the website asks for a new one before anything else.
+  mustChangePassword: boolean;
 }
 
 export interface Membership {
@@ -18,7 +22,13 @@ export interface Membership {
   tenantName: string;
   tenantLogoUrl: string | null;
   role: Role;
+  // Assistants: what the teacher allows. Null for teachers and students.
+  permissions: Permission[] | null;
 }
+
+// What a teacher can allow each assistant.
+export type Permission = "Students" | "Groups" | "Attendance" | "Payments" | "ExtraColumns" | "Codes";
+export const ALL_PERMISSIONS: Permission[] = ["Students", "Groups", "Attendance", "Payments", "ExtraColumns", "Codes"];
 
 export interface Session {
   accessToken: string;
@@ -32,12 +42,18 @@ export interface Session {
 export interface LoginResponse {
   status: LoginStatus;
   challengeToken: string | null;
+  // Where the login code was emailed, with hidden letters: "mo***@gmail.com".
+  codeSentTo: string | null;
   session: Session | null;
 }
 
-export interface TwoFactorSetup {
-  secret: string;
-  otpAuthUri: string;
+export interface TenantBranding {
+  slug: string;
+  displayName: string;
+  logoUrl: string | null;
+  photoUrl: string | null;
+  subject: string | null;
+  bio: string | null;
 }
 
 export interface TenantProfile {
@@ -56,16 +72,15 @@ export interface Tenant {
   createdAt: string;
   teacherFullName: string | null;
   teacherPhoneNumber: string | null;
-}
-
-export interface Invite {
-  code: string;
-  expiresAt: string;
+  teacherEmail: string | null;
+  teacherUsername: string | null;
+  customDomain: string | null;
 }
 
 export interface CreateTenantResponse {
   tenant: Tenant;
-  invite: Invite | null;
+  // True when the phone already had an account with a password: it keeps its own username and password.
+  existingAccount: boolean;
 }
 
 export interface AcademicTerm {
@@ -122,6 +137,7 @@ export interface Student {
   id: number;
   fullName: string;
   phoneNumber: string;
+  email: string | null;
   groupId: number;
   groupName: string;
   gradeLevel: number;
@@ -132,12 +148,16 @@ export interface Student {
   hideFromHonorBoard: boolean;
   isActive: boolean;
   isActivated: boolean;
+  // A device is linked (the student logged in). Only then can staff clear it.
+  hasDevice: boolean;
   subscription: SubscriptionState;
   accessEndsAt: string | null;
   expiringSoon: boolean;
 }
 
 export interface StudentInput {
+  // Required when adding (every login sends a code here). When editing, empty means "keep".
+  email: string;
   fullName: string;
   phoneNumber: string;
   groupId: number;
@@ -149,20 +169,43 @@ export interface StudentInput {
 }
 
 export interface DeviceReset {
-  usedInCurrentTerm: number;
-  limit: number;
+  // How many times this account's device was changed so far (there is no limit).
+  totalResets: number;
 }
 
 export interface Assistant {
   id: number;
   fullName: string;
   phoneNumber: string;
+  username: string | null;
+  email: string | null;
   isActive: boolean;
+  permissions: Permission[];
 }
 
 export interface CreateAssistantResponse {
   assistant: Assistant;
-  invite: Invite | null;
+  existingAccount: boolean;
+}
+
+// A new teacher or assistant: the person logs in with these and must change the password at once.
+export interface NewStaffInput {
+  fullName: string;
+  phoneNumber: string;
+  email: string;
+  username: string;
+  password: string;
+}
+
+// The bell at the top of the page (teacher and assistants).
+export interface StaffAlert {
+  id: number;
+  kind: "TwoDeviceLogin";
+  studentId: number;
+  studentName: string;
+  studentPhone: string;
+  groupName: string;
+  createdAt: string;
 }
 
 export interface AuditLogEntry {
@@ -204,6 +247,10 @@ export interface CodeItem {
   redeemedByPhone: string | null;
   redeemedAtTeacher: string | null;
   redeemedAt: string | null;
+  // The teacher this code was given to sell, and when the teacher's staff handed it out.
+  assignedTeacher: string | null;
+  handedOutAt: string | null;
+  handedOutNote: string | null;
 }
 
 export interface CodeStats {
@@ -227,4 +274,214 @@ export interface RedeemResult {
   durationDays: number;
   startsAt: string;
   endsAt: string;
+}
+// ---------- Monthly tracking board (Module 4) ----------
+
+export type AttendanceStatus = "Present" | "Late" | "Absent" | "MadeUp";
+export type PaymentMode = "PerMonth" | "PerLesson";
+export type BoardFilter = "Unpaid" | "AbsentThisWeek" | "NotDone";
+
+export interface AttendanceCell {
+  // "2026-11-21"
+  date: string;
+  status: AttendanceStatus;
+}
+
+export interface BoardRow {
+  studentId: number;
+  fullName: string;
+  phoneNumber: string;
+  // Only dates that have a mark; a missing date is an empty cell.
+  attendance: AttendanceCell[];
+  isPaid: boolean;
+  // Teachers paid per lesson: the paid lesson dates of this month.
+  paidLessonDates: string[];
+  doneColumnIds: number[];
+}
+
+export interface Board {
+  // What this user may see and change (an assistant: what the teacher allowed).
+  canMarkAttendance: boolean;
+  canSeePayments: boolean;
+  canUseColumns: boolean;
+  paymentMode: PaymentMode;
+  // Students of other groups who made up a lesson in this group this month.
+  guests: BoardGuest[];
+  groupId: number;
+  groupName: string;
+  gradeLevel: number;
+  year: number;
+  month: number;
+  // Egypt's date today, "2026-11-26".
+  today: string;
+  lessonDates: string[];
+  columns: { id: number; name: string }[];
+  totalStudents: number;
+  rows: BoardRow[];
+}
+
+export interface TrackingColumn {
+  id: number;
+  name: string;
+  gradeLevel: number | null;
+  isArchived: boolean;
+  createdAt: string;
+  doneCount: number;
+}
+
+// ---------- Owner's dashboard ----------
+
+export interface WeekCount {
+  weekStart: string;
+  count: number;
+}
+
+export interface DashboardOverview {
+  teachers: number;
+  activeTeachers: number;
+  assistants: number;
+  students: number;
+  newStudentsThisWeek: number;
+  activeSubscriptions: number;
+  endedSubscriptions: number;
+  notActivated: number;
+  codesAvailable: number;
+  freeWeekCodesUsed: number;
+  paidCodesUsed: number;
+  expectedIncome: number;
+  monthlyFee: number;
+  newStudentsByWeek: WeekCount[];
+  unreachableTeachers: string[];
+}
+
+export interface DashboardTeacher {
+  tenantId: number;
+  displayName: string;
+  slug: string;
+  isActive: boolean;
+  teacherName: string | null;
+  teacherUsername: string | null;
+  teacherLastLoginAt: string | null;
+  assistants: number;
+  students: number;
+  activeSubscriptions: number;
+  groups: number | null;
+  freeWeekCodesUsed: number;
+  paidCodesUsed: number;
+  expectedIncome: number;
+}
+
+export interface LockedAccount {
+  accountId: number;
+  fullName: string;
+  phoneNumber: string;
+  lockedAt: string;
+  lockedUntil: string | null;
+  teachers: string[];
+}
+
+export interface PlatformAction {
+  id: number;
+  accountName: string | null;
+  action: string;
+  entityName: string;
+  entityId: string;
+  details: string | null;
+  createdAt: string;
+}
+
+export interface DashboardSecurity {
+  deviceLocks: LockedAccount[];
+  passwordLocks: LockedAccount[];
+  recentActions: PlatformAction[];
+}
+
+export interface BoardGuest {
+  studentId: number;
+  fullName: string;
+  groupName: string;
+  date: string;
+  forDate: string;
+}
+
+export interface MakeUpCandidate {
+  studentId: number;
+  fullName: string;
+  phoneNumber: string;
+  groupName: string;
+}
+
+export interface ScanResult {
+  studentId: number;
+  fullName: string;
+  status: AttendanceStatus;
+  alreadyMarked: boolean;
+}
+
+export interface StudentCard {
+  studentId: number;
+  fullName: string;
+  groupName: string;
+  gradeLevel: number;
+  cardCode: string;
+}
+
+export interface TeacherSettings {
+  paymentMode: PaymentMode | null;
+}
+
+// ---------- Sign-up on the teacher's link ----------
+
+export interface PublicGroup {
+  id: number;
+  name: string;
+  gradeLevel: number;
+  centerName: string | null;
+  lessonTimes: string[];
+}
+
+export interface JoinForm {
+  fullName: string;
+  phoneNumber: string;
+  email: string;
+  parentName: string;
+  parentWhatsApp: string;
+  parentConsent: boolean;
+  gradeLevel: number;
+  preferredGroupId: number | null;
+}
+
+export interface JoinRequest {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  email: string;
+  parentName: string;
+  parentWhatsApp: string;
+  parentConsent: boolean;
+  gradeLevel: number;
+  preferredGroupId: number | null;
+  preferredGroupName: string | null;
+  createdAt: string;
+}
+
+// ---------- Teacher profile ----------
+
+export interface TeacherProfile {
+  slug: string;
+  displayName: string;
+  subject: string | null;
+  bio: string | null;
+  logoUrl: string | null;
+  photoUrl: string | null;
+  customDomain: string | null;
+}
+
+// ---------- The teacher's codes to sell ----------
+
+export interface TeacherCodeStats {
+  assigned: number;
+  available: number;
+  handedOut: number;
+  redeemed: number;
 }

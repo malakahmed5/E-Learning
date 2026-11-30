@@ -8,6 +8,7 @@ namespace ELearningHub.Core.Contracts
     public interface IHubDbContext
     {
         DbSet<Tenant> Tenants { get; }
+        DbSet<TenantImage> TenantImages { get; }
         DbSet<Account> Accounts { get; }
         DbSet<Membership> Memberships { get; }
         DbSet<RefreshToken> RefreshTokens { get; }

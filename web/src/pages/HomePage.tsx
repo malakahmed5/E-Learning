@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import * as api from "../api/endpoints";
 import type { TenantProfile } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -31,6 +32,22 @@ export function HomePage() {
     load();
   }, [load, tenantId]);
 
+  // The teacher's first visit: choose how students pay before anything else (decision D4.1).
+  const navigate = useNavigate();
+  const isTeacher = session?.activeMembership?.role === "Teacher";
+  useEffect(() => {
+    if (!isTeacher) {
+      return;
+    }
+    api.getTeacherSettings().then((settings) => {
+      if (settings.paymentMode === null) {
+        navigate("/setup", { replace: true });
+      }
+    }).catch(() => {
+      // The home page still works; the question comes again next time.
+    });
+  }, [isTeacher, tenantId, navigate]);
+
   if (!session?.activeMembership) {
     return null;
   }
@@ -39,7 +56,7 @@ export function HomePage() {
   const roleName = t(`role.${membership.role}` as TranslationKey);
 
   return (
-    <AppLayout navItems={teacherNavItems(membership.role)}>
+    <AppLayout navItems={teacherNavItems(membership.role, membership.permissions)}>
       <PageHeader
         title={t("home.welcome", { name: session.account.fullName })}
         subtitle={t("home.youAre", { teacher: membership.tenantName, role: roleName })}

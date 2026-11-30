@@ -1,10 +1,13 @@
 using ELearning.Core.Contracts;
 using ELearning.Core.Entities;
+using ELearning.Core.Entities.Alerts;
 using ELearning.Core.Entities.Auditing;
 using ELearning.Core.Entities.Groups;
 using ELearning.Core.Entities.Identity;
 using ELearning.Core.Entities.Students;
+using ELearning.Core.Entities.Settings;
 using ELearning.Core.Entities.Subscriptions;
+using ELearning.Core.Entities.Tracking;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -25,6 +28,16 @@ namespace ELearning.Infrastructure.Data.DbContexts
 
         public DbSet<Student> Students => Set<Student>();
         public DbSet<SubscriptionPeriod> SubscriptionPeriods => Set<SubscriptionPeriod>();
+        public DbSet<JoinRequest> JoinRequests => Set<JoinRequest>();
+
+        public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+        public DbSet<MonthlyPayment> MonthlyPayments => Set<MonthlyPayment>();
+        public DbSet<LessonPayment> LessonPayments => Set<LessonPayment>();
+        public DbSet<TeacherSettings> TeacherSettings => Set<TeacherSettings>();
+        public DbSet<TrackingColumn> TrackingColumns => Set<TrackingColumn>();
+        public DbSet<TrackingMark> TrackingMarks => Set<TrackingMark>();
+
+        public DbSet<StaffAlert> StaffAlerts => Set<StaffAlert>();
 
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         #endregion

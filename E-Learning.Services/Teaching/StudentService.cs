@@ -26,8 +26,6 @@ namespace ELearning.Services.Teaching
     // saves in a careful order and undoes its own work if a later step fails.
     public class StudentService : IStudentService
     {
-        // Business rule: a student's device can be changed at most twice per term.
-        private const int DeviceResetLimitPerTerm = 2;
 
         // The teacher sees a warning for students whose days end within this many days.
         private const int ExpiringSoonDays = 3;
@@ -37,14 +35,17 @@ namespace ELearning.Services.Teaching
         private readonly ICurrentUser _currentUser;
         private readonly TimeProvider _clock;
         private readonly ILogger<StudentService> _logger;
+        private readonly Accounts.StaffAccounts _staffAccounts;
 
         public StudentService(
             IELearningDbContext database,
             IHubDbContext hub,
             ICurrentUser currentUser,
             TimeProvider clock,
-            ILogger<StudentService> logger)
+            ILogger<StudentService> logger,
+            Accounts.StaffAccounts staffAccounts)
         {
+            _staffAccounts = staffAccounts;
             _database = database;
             _hub = hub;
             _currentUser = currentUser;
@@ -96,12 +97,13 @@ namespace ELearning.Services.Teaching
                 .ToListAsync();
 
             var latestPeriodTypes = await LoadLatestPeriodTypesAsync(page.Select(s => s.Id).ToList());
+            var accounts = await LoadAccountInfoAsync(page.Select(s => s.User.HubAccountId).ToList());
 
             var items = new List<StudentDto>();
             foreach (var student in page)
             {
                 latestPeriodTypes.TryGetValue(student.Id, out var latestPeriodType);
-                items.Add(ToDto(student, latestPeriodType));
+                items.Add(ToDto(student, latestPeriodType, accounts.GetValueOrDefault(student.User.HubAccountId)));
             }
             return new PaginatedResult<StudentDto>(totalCount, query.PageSize, query.PageIndex, items);
         }
@@ -114,8 +116,22 @@ namespace ELearning.Services.Teaching
 
             var latestPeriodTypes = await LoadLatestPeriodTypesAsync([student.Id]);
             latestPeriodTypes.TryGetValue(student.Id, out var latestPeriodType);
-            return ToDto(student, latestPeriodType);
+            var accounts = await LoadAccountInfoAsync([student.User.HubAccountId]);
+            return ToDto(student, latestPeriodType, accounts.GetValueOrDefault(student.User.HubAccountId));
         }
+
+        // The emails live in the hub accounts. One query for the whole page.
+        // What the hub knows about each student account: the email, and whether a device is linked
+        // (the "open on a new device" button is shown only when there is a device to clear).
+        private Task<Dictionary<int, StudentAccountInfo>> LoadAccountInfoAsync(List<int> accountIds)
+        {
+            return _hub.Accounts
+                .Where(a => accountIds.Contains(a.Id))
+                .Select(a => new { a.Id, a.Email, HasDevice = _hub.AccountDevices.Any(d => d.AccountId == a.Id) })
+                .ToDictionaryAsync(a => a.Id, a => new StudentAccountInfo(a.Email, a.HasDevice));
+        }
+
+        private sealed record StudentAccountInfo(string? Email, bool HasDevice);
 
         // For each student: is their newest period a free week or paid days?
         // One query for the whole page, instead of one query per student.
@@ -157,6 +173,11 @@ namespace ELearning.Services.Teaching
             // Step 1 (hub): the login account. If the person already studies with another teacher,
             // the same account is reused, so they keep one login for all their teachers.
             var account = await HubAccounts.FindOrCreateAsync(_hub, phoneNumber, fullName);
+
+            // Every login sends a code to this email, so it must belong to this student only.
+            var emailProblem = await _staffAccounts.SetEmailAsync(account, request.Email);
+            if (emailProblem is not null)
+                return emailProblem;
             await _hub.SaveChangesAsync();
 
             // Step 2 (teacher's database): the student's own data.
@@ -237,6 +258,17 @@ namespace ELearning.Services.Teaching
                 student.ParentWhatsApp = parentWhatsApp;
             }
 
+            // The email where the login code goes. An assistant can only fill a missing one;
+            // the teacher can also replace a wrong one (the student cannot log in without it).
+            if (!string.IsNullOrWhiteSpace(request.Email))
+            {
+                var account = await _hub.Accounts.FirstAsync(a => a.Id == student.User.HubAccountId);
+                var emailProblem = await _staffAccounts.SetEmailAsync(account, request.Email, allowReplace: _currentUser.Role == AppRoles.Teacher);
+                if (emailProblem is not null)
+                    return emailProblem;
+                await _hub.SaveChangesAsync();
+            }
+
             student.User.FullName = request.FullName.Trim();
             student.ParentName = request.ParentName.Trim();
             student.HideFromHonorBoard = request.HideFromHonorBoard;
@@ -283,26 +315,22 @@ namespace ELearning.Services.Teaching
             var accountId = student.User.HubAccountId;
             var today = DateOnly.FromDateTime(UtcNow());
 
-            var currentTerm = await _hub.AcademicTerms
-                .FirstOrDefaultAsync(t => t.StartDate <= today && today <= t.EndDate);
-            if (currentTerm is null)
-                return TeachingErrors.NoCurrentTerm;
-
-            var usedThisTerm = await _hub.DeviceResets
-                .CountAsync(r => r.AccountId == accountId && r.AcademicTermId == currentTerm.Id);
-            if (usedThisTerm >= DeviceResetLimitPerTerm)
-                return TeachingErrors.DeviceLimitReached;
-
             var device = await _hub.AccountDevices.FirstOrDefaultAsync(d => d.AccountId == accountId);
             if (device is null)
                 return TeachingErrors.DeviceNotLinked;
 
-            // Unlink the device: the next device the student logs in from becomes the linked one.
+            // There is no limit (owner's decision of 2026-11-26). The term is kept only for the history.
+            var currentTermId = await _hub.AcademicTerms
+                .Where(t => t.StartDate <= today && today <= t.EndDate)
+                .Select(t => (int?)t.Id)
+                .FirstOrDefaultAsync();
+
+            // Unlink the device (this also lifts a "two devices" lock): the next device the student logs in from becomes the linked one.
             _hub.AccountDevices.Remove(device);
             _hub.DeviceResets.Add(new DeviceReset
             {
                 AccountId = accountId,
-                AcademicTermId = currentTerm.Id,
+                AcademicTermId = currentTermId,
                 ResetInTenantId = _currentUser.TenantId!.Value,
                 ResetByAccountId = _currentUser.AccountId,
             });
@@ -316,6 +344,16 @@ namespace ELearning.Services.Teaching
 
             await _hub.SaveChangesAsync();
 
+            // The open "two devices" alerts about this student are done now.
+            var openAlerts = await _database.StaffAlerts
+                .Where(a => a.StudentId == student.Id && a.ResolvedAt == null)
+                .ToListAsync();
+            foreach (var alert in openAlerts)
+            {
+                alert.ResolvedAt = UtcNow();
+                alert.ResolvedByUserId = _currentUser.TenantUserId;
+            }
+
             // The device lives in the hub, so the automatic activity log of the teacher's database
             // does not see this action. We add the log row by hand for assistants.
             if (_currentUser.Role == AppRoles.Assistant)
@@ -327,14 +365,11 @@ namespace ELearning.Services.Teaching
                     EntityName = nameof(Student),
                     EntityId = student.Id.ToString(),
                 });
-                await _database.SaveChangesAsync();
             }
+            await _database.SaveChangesAsync();
 
-            return new DeviceResetDto
-            {
-                UsedInCurrentTerm = usedThisTerm + 1,
-                Limit = DeviceResetLimitPerTerm,
-            };
+            var totalResets = await _hub.DeviceResets.CountAsync(r => r.AccountId == accountId);
+            return new DeviceResetDto { TotalResets = totalResets };
         }
 
         private Task<Student?> FindWithDetailsAsync(int studentId)
@@ -346,7 +381,7 @@ namespace ELearning.Services.Teaching
                 .FirstOrDefaultAsync(s => s.Id == studentId);
         }
 
-        private StudentDto ToDto(Student student, PeriodType? latestPeriodType)
+        private StudentDto ToDto(Student student, PeriodType? latestPeriodType, StudentAccountInfo? account)
         {
             var subscription = SubscriptionRules.GetStatus(student.AccessEndsAt, latestPeriodType, UtcNow(), ExpiringSoonDays);
 
@@ -360,6 +395,8 @@ namespace ELearning.Services.Teaching
                 Id = student.Id,
                 FullName = student.User.FullName,
                 PhoneNumber = student.User.PhoneNumber,
+                Email = account?.Email,
+                HasDevice = account?.HasDevice ?? false,
                 GroupId = student.GroupId,
                 GroupName = student.Group.Name,
                 GradeLevel = (int)student.Group.GradeLevel,

@@ -9,6 +9,7 @@ namespace ELearning.Presentation.Controllers.Teaching
     // Teacher and assistants: the centers where lessons are given.
     // Students are refused here by the role check.
     [Authorize(Roles = AppRoles.Staff)]
+    [RequirePermission(AssistantPermission.Groups)]
     public class CentersController : ApiBaseController
     {
         private readonly ICenterService _centerService;
@@ -67,24 +68,28 @@ namespace ELearning.Presentation.Controllers.Teaching
         }
 
         [HttpPost]
+        [RequirePermission(AssistantPermission.Groups)]
         public async Task<ActionResult<GroupDto>> Create(SaveGroupRequest request)
         {
             return HandleResult(await _groupService.CreateAsync(request));
         }
 
         [HttpPut("{groupId:int}")]
+        [RequirePermission(AssistantPermission.Groups)]
         public async Task<ActionResult<GroupDto>> Update(int groupId, SaveGroupRequest request)
         {
             return HandleResult(await _groupService.UpdateAsync(groupId, request));
         }
 
         [HttpPut("{groupId:int}/status")]
+        [RequirePermission(AssistantPermission.Groups)]
         public async Task<IActionResult> SetActive(int groupId, SetActiveRequest request)
         {
             return HandleResult(await _groupService.SetActiveAsync(groupId, request.IsActive));
         }
 
         [HttpDelete("{groupId:int}")]
+        [RequirePermission(AssistantPermission.Groups)]
         public async Task<IActionResult> Delete(int groupId)
         {
             return HandleResult(await _groupService.DeleteAsync(groupId));

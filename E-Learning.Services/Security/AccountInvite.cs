@@ -1,28 +1,24 @@
-using ELearning.Shared.DTOs.Admin;
 using ELearningHub.Core.Entities;
 
 namespace ELearning.Services.Security
 {
-    // Staff do not choose a password when someone else creates their account.
-    // They get a one-time invite code and set their own password with it.
+    // A one-time code that lets a person set a password: the first password of new staff (an invite),
+    // or a new password after "forgot password". It is emailed; only its hash is stored.
+    public sealed record IssuedCode(string Code, DateTime ExpiresAt);
+
     public static class AccountInvite
     {
-        // Puts a new invite on the account and returns the code to show once.
+        // Puts a new code on the account (replacing any older one) and returns it, to be emailed.
         // The caller saves the account.
-        public static InviteDto Start(Account account, DateTime now, int validDays)
+        public static IssuedCode Start(Account account, DateTime now, TimeSpan validFor)
         {
             var code = SecureCode.Generate();
-            var expiresAt = now.AddDays(validDays);
+            var expiresAt = now.Add(validFor);
 
-            // Only the hash is stored. The real code exists only in the returned value.
             account.InviteCodeHash = SecureCode.Hash(code);
             account.InviteExpiresAt = expiresAt;
 
-            return new InviteDto
-            {
-                Code = SecureCode.Format(code),
-                ExpiresAt = expiresAt,
-            };
+            return new IssuedCode(SecureCode.Format(code), expiresAt);
         }
     }
 }

@@ -11,11 +11,17 @@ namespace ELearningHub.Infrastructure.Data.Configurations
             builder.Property(a => a.FullName).HasMaxLength(150).IsRequired();
             builder.Property(a => a.PhoneNumber).HasMaxLength(15).IsRequired();
             builder.Property(a => a.PasswordHash).HasMaxLength(500);
-            builder.Property(a => a.TwoFactorSecret).HasMaxLength(500);
+            builder.Property(a => a.Email).HasMaxLength(254);
+            builder.Property(a => a.LoginCodeHash).HasMaxLength(64).IsFixedLength();
             builder.Property(a => a.InviteCodeHash).HasMaxLength(64).IsFixedLength();
 
-            // One login per phone number on the whole platform.
+            builder.Property(a => a.Username).HasMaxLength(30);
+
+            // One login per phone number, per email and per username on the whole platform.
+            // Emails and usernames are always saved in lower case, so a plain unique index is enough.
             builder.HasIndex(a => a.PhoneNumber).IsUnique();
+            builder.HasIndex(a => a.Email).IsUnique().HasFilter("email IS NOT NULL");
+            builder.HasIndex(a => a.Username).IsUnique().HasFilter("username IS NOT NULL");
         }
     }
 
@@ -75,7 +81,7 @@ namespace ELearningHub.Infrastructure.Data.Configurations
                    .HasForeignKey(r => r.ResetByAccountId)
                    .OnDelete(DeleteBehavior.Restrict);
 
-            // "Max 2 per term" is counted through this index.
+            // History of device changes per account.
             builder.HasIndex(r => new { r.AccountId, r.AcademicTermId });
         }
     }

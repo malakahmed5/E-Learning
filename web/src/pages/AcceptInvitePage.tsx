@@ -6,11 +6,15 @@ import { Alert, Button, Field } from "../components/ui";
 import { useI18n } from "../i18n";
 import { isEgyptianMobile, isStrongPassword } from "../validation";
 
-// A teacher or assistant sets their first password with the one-time invite code.
-export function AcceptInvitePage() {
+// Sets a password with a one-time code from an email:
+//   mode "invite": a new teacher or assistant sets the first password with the invite code.
+//   mode "reset":  anyone who forgot the password sets a new one with the reset code.
+export function AcceptInvitePage({ mode = "invite", initialPhone = "" }: { mode?: "invite" | "reset"; initialPhone?: string }) {
   const { t, errorMessage } = useI18n();
 
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
+  const isReset = mode === "reset";
+  const title = isReset ? t("forgot.title") : t("invite.title");
   const [inviteCode, setInviteCode] = useState("");
   const [password, setPassword] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -44,8 +48,8 @@ export function AcceptInvitePage() {
 
   if (done) {
     return (
-      <AuthLayout title={t("invite.title")}>
-        <Alert kind="success">{t("invite.success")}</Alert>
+      <AuthLayout title={title}>
+        <Alert kind="success">{isReset ? t("forgot.success") : t("invite.success")}</Alert>
         <Link className="btn btn-primary btn-block" to="/login">
           {t("invite.backToLogin")}
         </Link>
@@ -54,7 +58,7 @@ export function AcceptInvitePage() {
   }
 
   return (
-    <AuthLayout title={t("invite.title")} subtitle={t("invite.subtitle")}>
+    <AuthLayout title={title} subtitle={isReset ? t("forgot.codeSubtitle") : t("invite.subtitle")}>
       <form onSubmit={handleSubmit} noValidate>
         {formError && <Alert>{formError}</Alert>}
 
@@ -70,7 +74,7 @@ export function AcceptInvitePage() {
           required
         />
         <Field
-          label={t("invite.code")}
+          label={isReset ? t("forgot.code") : t("invite.code")}
           dir="ltr"
           autoComplete="off"
           placeholder={t("invite.codePlaceholder")}
@@ -91,7 +95,7 @@ export function AcceptInvitePage() {
         />
 
         <Button type="submit" block busy={busy} disabled={!phone || !inviteCode || !password}>
-          {t("invite.submit")}
+          {isReset ? t("forgot.submit") : t("invite.submit")}
         </Button>
       </form>
 

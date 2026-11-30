@@ -5,11 +5,8 @@ namespace ELearning.Shared.DTOs.Auth
         // Login is finished. The session is in the response.
         Authenticated,
 
-        // Password was correct. Now send the 6-digit code from the authenticator app.
+        // Password was correct. A 6-digit code was emailed; send it to the verify endpoint.
         TwoFactorRequired,
-
-        // Password was correct, but this staff account has no authenticator app yet. Set it up first.
-        TwoFactorSetupRequired,
     }
 
     public class LoginResponse
@@ -18,6 +15,9 @@ namespace ELearning.Shared.DTOs.Auth
 
         // Short-lived token that proves the password step passed. Only for the two-factor endpoints.
         public string? ChallengeToken { get; set; }
+
+        // Where the login code went, with hidden letters: "mo***@gmail.com".
+        public string? CodeSentTo { get; set; }
 
         public SessionDto? Session { get; set; }
     }
@@ -43,6 +43,11 @@ namespace ELearning.Shared.DTOs.Auth
         public string FullName { get; set; } = default!;
         public string PhoneNumber { get; set; } = default!;
         public bool IsPlatformAdmin { get; set; }
+        public string? Username { get; set; }
+        public string? Email { get; set; }
+
+        // True when the password was set by someone else. The website shows "choose your password" first.
+        public bool MustChangePassword { get; set; }
     }
 
     public class MembershipDto
@@ -54,15 +59,10 @@ namespace ELearning.Shared.DTOs.Auth
 
         // Teacher, Assistant or Student.
         public string Role { get; set; } = default!;
-    }
 
-    public class TwoFactorSetupResponse
-    {
-        // The secret to type into the authenticator app by hand.
-        public string Secret { get; set; } = default!;
-
-        // The same secret as a link. The frontend shows it as a QR code.
-        public string OtpAuthUri { get; set; } = default!;
+        // Assistants: what the teacher allows (names of AssistantPermission). Null for other roles.
+        // The website hides what is not allowed; the API checks again on every request.
+        public List<string>? Permissions { get; set; }
     }
 
     // Public information about a teacher, shown on the teacher's own link before login.
@@ -71,6 +71,9 @@ namespace ELearning.Shared.DTOs.Auth
         public string Slug { get; set; } = default!;
         public string DisplayName { get; set; } = default!;
         public string? LogoUrl { get; set; }
+        public string? PhotoUrl { get; set; }
+        public string? Subject { get; set; }
+        public string? Bio { get; set; }
     }
 
     // The user's own row inside the chosen teacher's database.

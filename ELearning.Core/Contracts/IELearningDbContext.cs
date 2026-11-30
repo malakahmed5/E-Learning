@@ -1,9 +1,13 @@
+using ELearning.Core.Entities.Alerts;
 using ELearning.Core.Entities.Auditing;
 using ELearning.Core.Entities.Groups;
 using ELearning.Core.Entities.Identity;
 using ELearning.Core.Entities.Students;
+using ELearning.Core.Entities.Settings;
 using ELearning.Core.Entities.Subscriptions;
+using ELearning.Core.Entities.Tracking;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace ELearning.Core.Contracts
 {
@@ -19,8 +23,21 @@ namespace ELearning.Core.Contracts
 
         DbSet<Student> Students { get; }
         DbSet<SubscriptionPeriod> SubscriptionPeriods { get; }
+        DbSet<JoinRequest> JoinRequests { get; }
+
+        DbSet<AttendanceRecord> AttendanceRecords { get; }
+        DbSet<MonthlyPayment> MonthlyPayments { get; }
+        DbSet<LessonPayment> LessonPayments { get; }
+        DbSet<TeacherSettings> TeacherSettings { get; }
+        DbSet<TrackingColumn> TrackingColumns { get; }
+        DbSet<TrackingMark> TrackingMarks { get; }
+
+        DbSet<StaffAlert> StaffAlerts { get; }
 
         DbSet<AuditLog> AuditLogs { get; }
+
+        // Used to forget prepared changes after a failed save, so the work can be tried again.
+        ChangeTracker ChangeTracker { get; }
 
         DbSet<TEntity> Set<TEntity>() where TEntity : class;
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

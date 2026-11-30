@@ -61,6 +61,10 @@ namespace ELearning.Services.Codes
             if (code.Batch.RedeemBefore is not null && code.Batch.RedeemBefore <= now)
                 return CodeErrors.Expired;
 
+            // A code given to one teacher to sell works only at that teacher (decision D3.3).
+            if (code.Batch.AssignedTenantId is not null && code.Batch.AssignedTenantId != tenantId)
+                return CodeErrors.OtherTeacher;
+
             var isFreeWeek = code.Batch.Type == CodeType.FreeWeek;
 
             // Business rule: the free week is given once per student at each teacher.

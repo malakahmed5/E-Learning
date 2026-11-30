@@ -2,6 +2,8 @@ using ELearning.API.Security;
 using ELearning.API.Tenancy;
 using ELearning.Core.Contracts;
 using ELearning.Infrastructure.Data;
+using ELearning.Infrastructure.Email;
+using ELearning.Services.Email;
 using ELearning.Infrastructure.Data.DbContexts;
 using ELearning.Services.Teaching;
 using ELearning.Infrastructure.Tenancy;
@@ -13,6 +15,7 @@ using ELearning.Services.Codes;
 using ELearning.Services.Options;
 using ELearning.Services.Profile;
 using ELearning.Services.Security;
+using ELearning.Services.Tracking;
 using ELearning.Shared.Security;
 using ELearningHub.Core.Contracts;
 using ELearningHub.Core.Entities;
@@ -147,13 +150,40 @@ namespace ELearning.API.Extensions
             // Hashes passwords with a slow, salted algorithm (PBKDF2). Passwords are never stored as text.
             services.AddSingleton<IPasswordHasher<Account>, PasswordHasher<Account>>();
 
-            // Encrypts two-factor secrets before they are saved.
-            services.AddDataProtection();
+            // Emails (login codes, invites, password resets, subscription codes).
+            // With a Resend API key real emails are sent; without one they are saved as files in the outbox folder.
+            var emailSection = configuration.GetSection("Email");
+            services.Configure<EmailOptions>(emailSection);
+            var emailOptions = emailSection.Get<EmailOptions>() ?? new EmailOptions();
+            if (string.Equals(emailOptions.Provider, "Resend", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(emailOptions.ResendApiKey))
+                    throw new InvalidOperationException("Email:Provider is Resend but Email:ResendApiKey is missing.");
+                services.AddHttpClient<IEmailSender, ResendEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+            }
+            else if (string.Equals(emailOptions.Provider, "Smtp", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(emailOptions.SmtpUser) || string.IsNullOrWhiteSpace(emailOptions.SmtpPassword)
+                    || emailOptions.SmtpPassword.Contains("PUT-", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Email:Provider is Smtp but Email:SmtpUser or Email:SmtpPassword is missing.");
+                services.AddSingleton<IEmailSender, SmtpEmailSender>();
+            }
+            else
+            {
+                services.AddSingleton<IEmailSender, FileEmailSender>();
+            }
+            services.AddScoped<Mailer>();
+            services.AddScoped<ELearning.Services.Accounts.StaffAccounts>();
+            services.AddScoped<AssistantAccounts>();
 
             services.AddSingleton<TokenService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IProfileService, ProfileService>();
             services.AddScoped<ITenantAdminService, TenantAdminService>();
+            services.AddScoped<OwnerAudit>();
+            services.AddScoped<IBrandingService, BrandingService>();
+            services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
+            services.Configure<PlatformOptions>(configuration.GetSection("Platform"));
             services.AddScoped<IAcademicTermService, AcademicTermService>();
             services.AddScoped<PlatformAdminSeeder>();
 
@@ -164,9 +194,19 @@ namespace ELearning.API.Extensions
             services.AddScoped<IAssistantService, AssistantService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
 
+            // Module 4: monthly tracking board.
+            services.AddScoped<ITrackingBoardService, TrackingBoardService>();
+            services.AddScoped<ITrackingColumnService, TrackingColumnService>();
+            services.AddScoped<IStaffAlertService, ELearning.Services.Alerts.StaffAlertService>();
+            services.AddScoped<ITeacherSettingsService, ELearning.Services.Settings.TeacherSettingsService>();
+            services.AddScoped<IJoinRequestService, JoinRequestService>();
+            services.AddScoped<IJoinRequestReviewService, JoinRequestReviewService>();
+
             // Subscription codes.
             services.AddScoped<CodeRedeemer>();
-            services.AddScoped<ICodeAdminService, CodeAdminService>();
+            services.AddScoped<CodeAdminService>();
+            services.AddScoped<ICodeAdminService>(provider => provider.GetRequiredService<CodeAdminService>());
+            services.AddScoped<ITeacherCodesService, TeacherCodesService>();
             services.AddScoped<ISubscriptionService, SubscriptionService>();
             services.AddScoped<IActivationService, ActivationService>();
 

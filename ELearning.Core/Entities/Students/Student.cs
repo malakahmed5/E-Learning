@@ -18,6 +18,9 @@ namespace ELearning.Core.Entities.Students
         public DateTime? ParentConsentAt { get; set; }
         public bool HideFromHonorBoard { get; set; }
 
+        // The code inside the student's QR card (decision D2.4). Made when the card is first printed.
+        public string? CardCode { get; set; }
+
         // Activation & access at this teacher.
         public DateTime? ActivatedAt { get; set; }
         public DateTime? AccessEndsAt { get; set; }

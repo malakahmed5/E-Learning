@@ -115,3 +115,29 @@ export async function toApiError(response: Response): Promise<ApiError> {
 
   return new ApiError(response.status, code, fieldErrors);
 }
+
+// Sends form data (files). Same token renewal and error handling as apiRequest.
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  const send = () => {
+    const headers: Record<string, string> = {};
+    const token = getAccessToken();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    return fetch(path, { method: "PUT", headers, body: form });
+  };
+
+  let response: Response;
+  try {
+    response = await send();
+    if (response.status === 401 && getAccessToken() && (await renewAccessToken())) {
+      response = await send();
+    }
+  } catch {
+    throw new ApiError(0, "Network.Unreachable");
+  }
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return (await response.json()) as T;
+}

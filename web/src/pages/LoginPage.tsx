@@ -6,10 +6,9 @@ import { getDeviceId } from "../auth/deviceId";
 import { AuthLayout } from "../components/layouts";
 import { Alert, Button, Field } from "../components/ui";
 import { useI18n } from "../i18n";
-import { isEgyptianMobile } from "../validation";
 
 // Step 1 of login: phone number and password.
-// Students go straight in. Staff are sent to the two-factor step.
+// The login box takes a mobile number, an email or a username. Everyone then gets a code by email.
 export function LoginPage() {
   const { t, errorMessage } = useI18n();
   const { startSession } = useAuth();
@@ -25,10 +24,6 @@ export function LoginPage() {
     event.preventDefault();
     setFormError(null);
 
-    if (!isEgyptianMobile(phone)) {
-      setPhoneError(t("validation.phone"));
-      return;
-    }
     setPhoneError(null);
 
     setBusy(true);
@@ -41,9 +36,8 @@ export function LoginPage() {
         return;
       }
 
-      // Staff: carry the challenge token to the next screen in memory only (never in the URL).
-      const nextPath = response.status === "TwoFactorSetupRequired" ? "/two-factor/setup" : "/two-factor";
-      navigate(nextPath, { state: { challengeToken: response.challengeToken } });
+      // Staff: a code was emailed. Carry the challenge token to the next screen in memory only (never in the URL).
+      navigate("/two-factor", { state: { challengeToken: response.challengeToken, codeSentTo: response.codeSentTo } });
     } catch (error) {
       setFormError(errorMessage(error));
     } finally {
@@ -57,12 +51,11 @@ export function LoginPage() {
         {formError && <Alert>{formError}</Alert>}
 
         <Field
-          label={t("login.phone")}
-          type="tel"
-          inputMode="numeric"
+          label={t("login.identifier")}
           autoComplete="username"
+          autoCapitalize="none"
           dir="ltr"
-          placeholder={t("login.phonePlaceholder")}
+          placeholder={t("login.identifierPlaceholder")}
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
           error={phoneError}
@@ -78,6 +71,10 @@ export function LoginPage() {
           required
         />
 
+        <p className="auth-footer">
+          <Link to="/forgot-password">{t("login.forgot")}</Link>
+        </p>
+
         <Button type="submit" block busy={busy} disabled={!phone || !password}>
           {t("login.submit")}
         </Button>
@@ -85,9 +82,6 @@ export function LoginPage() {
 
       <p className="auth-footer">
         <Link to="/activate">{t("login.firstTime")}</Link>
-      </p>
-      <p className="auth-footer">
-        <Link to="/accept-invite">{t("login.haveInvite")}</Link>
       </p>
     </AuthLayout>
   );

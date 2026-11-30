@@ -22,6 +22,54 @@ namespace ELearning.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ELearning.Core.Entities.Alerts.StaffAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<int?>("ResolvedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("resolved_by_user_id");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_alerts");
+
+                    b.HasIndex("ResolvedByUserId")
+                        .HasDatabaseName("ix_staff_alerts_resolved_by_user_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_staff_alerts_student_id");
+
+                    b.HasIndex("ResolvedAt", "CreatedAt")
+                        .HasDatabaseName("ix_staff_alerts_resolved_at_created_at");
+
+                    b.ToTable("staff_alerts", (string)null);
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Auditing.AuditLog", b =>
                 {
                     b.Property<long>("Id")
@@ -267,6 +315,125 @@ namespace ELearning.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Settings.TeacherSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("PaymentMode")
+                        .HasColumnType("integer")
+                        .HasColumnName("payment_mode");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teacher_settings");
+
+                    b.ToTable("teacher_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_teacher_settings_single_row", "id = 1");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Students.JoinRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<int?>("DecidedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("full_name");
+
+                    b.Property<int>("GradeLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade_level");
+
+                    b.Property<bool>("ParentConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("parent_consent");
+
+                    b.Property<string>("ParentName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("parent_name");
+
+                    b.Property<string>("ParentWhatsApp")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("parent_whats_app");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<int?>("PreferredGroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("preferred_group_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<int?>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_join_requests");
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_join_requests_phone_number")
+                        .HasFilter("status = 1");
+
+                    b.HasIndex("PreferredGroupId")
+                        .HasDatabaseName("ix_join_requests_preferred_group_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_join_requests_status_created_at");
+
+                    b.ToTable("join_requests", (string)null);
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Students.Student", b =>
                 {
                     b.Property<int>("Id")
@@ -283,6 +450,11 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("ActivatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("activated_at");
+
+                    b.Property<string>("CardCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("card_code");
 
                     b.Property<DateTime?>("CodeLockoutEndsAt")
                         .HasColumnType("timestamp with time zone")
@@ -333,6 +505,11 @@ namespace ELearning.Infrastructure.Data.Migrations
 
                     b.HasIndex("AccessEndsAt")
                         .HasDatabaseName("ix_students_access_ends_at");
+
+                    b.HasIndex("CardCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_students_card_code")
+                        .HasFilter("card_code IS NOT NULL");
 
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_students_group_id");
@@ -401,6 +578,238 @@ namespace ELearning.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.AttendanceRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("group_id");
+
+                    b.Property<DateOnly>("LessonDate")
+                        .HasColumnType("date")
+                        .HasColumnName("lesson_date");
+
+                    b.Property<DateOnly?>("MakeUpForDate")
+                        .HasColumnType("date")
+                        .HasColumnName("make_up_for_date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attendance_records");
+
+                    b.HasIndex("GroupId", "LessonDate")
+                        .HasDatabaseName("ix_attendance_records_group_id_lesson_date");
+
+                    b.HasIndex("StudentId", "LessonDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attendance_records_student_id_lesson_date");
+
+                    b.ToTable("attendance_records", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_attendance_records_status", "status BETWEEN 1 AND 4");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.LessonPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("LessonDate")
+                        .HasColumnType("date")
+                        .HasColumnName("lesson_date");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lesson_payments");
+
+                    b.HasIndex("StudentId", "LessonDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lesson_payments_student_id_lesson_date");
+
+                    b.ToTable("lesson_payments", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.MonthlyPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_monthly_payments");
+
+                    b.HasIndex("Month")
+                        .HasDatabaseName("ix_monthly_payments_month");
+
+                    b.HasIndex("StudentId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_monthly_payments_student_id_month");
+
+                    b.ToTable("monthly_payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_monthly_payments_first_day", "EXTRACT(DAY FROM month) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.TrackingColumn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("GradeLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade_level");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tracking_columns");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tracking_columns_name")
+                        .HasFilter("is_archived = false");
+
+                    b.ToTable("tracking_columns", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tracking_columns_grade_level", "grade_level IS NULL OR grade_level BETWEEN 1 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.TrackingMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ColumnId")
+                        .HasColumnType("integer")
+                        .HasColumnName("column_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tracking_marks");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_tracking_marks_student_id");
+
+                    b.HasIndex("ColumnId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tracking_marks_column_id_student_id");
+
+                    b.ToTable("tracking_marks", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Alerts.StaffAlert", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Identity.User", "ResolvedBy")
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_staff_alerts_users_resolved_by_user_id");
+
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_alerts_students_student_id");
+
+                    b.Navigation("ResolvedBy");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Auditing.AuditLog", b =>
                 {
                     b.HasOne("ELearning.Core.Entities.Identity.User", "User")
@@ -436,6 +845,17 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Students.JoinRequest", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Groups.Group", "PreferredGroup")
+                        .WithMany()
+                        .HasForeignKey("PreferredGroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_join_requests_groups_preferred_group_id");
+
+                    b.Navigation("PreferredGroup");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Students.Student", b =>
                 {
                     b.HasOne("ELearning.Core.Entities.Groups.Group", "Group")
@@ -469,6 +889,72 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.AttendanceRecord", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Groups.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_records_groups_group_id");
+
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_records_students_student_id");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.LessonPayment", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_payments_students_student_id");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.MonthlyPayment", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_monthly_payments_students_student_id");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.TrackingMark", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Tracking.TrackingColumn", "Column")
+                        .WithMany("Marks")
+                        .HasForeignKey("ColumnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tracking_marks_tracking_columns_column_id");
+
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tracking_marks_students_student_id");
+
+                    b.Navigation("Column");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Groups.Center", b =>
                 {
                     b.Navigation("Groups");
@@ -489,6 +975,11 @@ namespace ELearning.Infrastructure.Data.Migrations
             modelBuilder.Entity("ELearning.Core.Entities.Students.Student", b =>
                 {
                     b.Navigation("SubscriptionPeriods");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.TrackingColumn", b =>
+                {
+                    b.Navigation("Marks");
                 });
 #pragma warning restore 612, 618
         }

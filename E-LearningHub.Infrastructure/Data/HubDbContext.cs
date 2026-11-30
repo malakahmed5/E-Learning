@@ -10,6 +10,7 @@ namespace ELearningHub.Infrastructure.Data
         public HubDbContext(DbContextOptions<HubDbContext> options) : base(options) { }
 
         public DbSet<Tenant> Tenants => Set<Tenant>();
+        public DbSet<TenantImage> TenantImages => Set<TenantImage>();
         public DbSet<Account> Accounts => Set<Account>();
         public DbSet<Membership> Memberships => Set<Membership>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

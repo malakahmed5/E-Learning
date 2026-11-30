@@ -4,6 +4,28 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ELearningHub.Infrastructure.Data.Configurations
 {
+    public class TenantImageConfiguration : IEntityTypeConfiguration<TenantImage>
+    {
+        public void Configure(EntityTypeBuilder<TenantImage> builder)
+        {
+            builder.HasKey(i => new { i.TenantId, i.Kind });
+            builder.Property(i => i.ContentType).HasMaxLength(50).IsRequired();
+            builder.HasOne(i => i.Tenant).WithMany().HasForeignKey(i => i.TenantId).OnDelete(DeleteBehavior.Cascade);
+        }
+    }
+
+    public class TenantProfileConfiguration : IEntityTypeConfiguration<Tenant>
+    {
+        public void Configure(EntityTypeBuilder<Tenant> builder)
+        {
+            builder.Property(t => t.PhotoUrl).HasMaxLength(300);
+            builder.Property(t => t.Subject).HasMaxLength(100);
+            builder.Property(t => t.Bio).HasMaxLength(1000);
+            builder.Property(t => t.CustomDomain).HasMaxLength(253);
+            builder.HasIndex(t => t.CustomDomain).IsUnique().HasFilter("custom_domain IS NOT NULL");
+        }
+    }
+
     public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
     {
         public void Configure(EntityTypeBuilder<Tenant> builder)

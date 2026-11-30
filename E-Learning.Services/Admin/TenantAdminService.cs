@@ -1,6 +1,9 @@
 using ELearning.Core.Contracts;
 using ELearning.Core.Entities.Identity;
 using ELearning.Services.Abstraction;
+using ELearning.Services.Accounts;
+using ELearning.Services.Teaching;
+using ELearning.Shared.DTOs.Teaching;
 using ELearning.Services.Options;
 using ELearning.Services.Security;
 using ELearning.Shared.CommonResponses;
@@ -24,20 +27,26 @@ namespace ELearning.Services.Admin
 
         private readonly IHubDbContext _hub;
         private readonly ITenantDatabaseManager _tenantDatabases;
-        private readonly AuthOptions _authOptions;
+        private readonly StaffAccounts _staffAccounts;
+        private readonly AssistantAccounts _assistantAccounts;
+        private readonly OwnerAudit _audit;
         private readonly TimeProvider _clock;
         private readonly ILogger<TenantAdminService> _logger;
 
         public TenantAdminService(
             IHubDbContext hub,
             ITenantDatabaseManager tenantDatabases,
-            IOptions<AuthOptions> authOptions,
+            StaffAccounts staffAccounts,
+            AssistantAccounts assistantAccounts,
+            OwnerAudit audit,
             TimeProvider clock,
             ILogger<TenantAdminService> logger)
         {
             _hub = hub;
             _tenantDatabases = tenantDatabases;
-            _authOptions = authOptions.Value;
+            _staffAccounts = staffAccounts;
+            _assistantAccounts = assistantAccounts;
+            _audit = audit;
             _clock = clock;
             _logger = logger;
         }
@@ -55,6 +64,14 @@ namespace ELearning.Services.Admin
             if (await _hub.Tenants.AnyAsync(t => t.Slug == slug))
                 return Error.Conflict("Tenant.SlugTaken", "Another teacher already uses this link name.");
 
+            // The login account is prepared (and its username and email checked) before anything is created,
+            // so a taken username never leaves an empty teacher database behind. It is saved in step 2.
+            var prepared = await _staffAccounts.FindOrCreateAsync(
+                teacherPhone, request.TeacherFullName.Trim(), request.TeacherEmail, request.TeacherUsername, request.TeacherPassword);
+            if (prepared.IsFailure)
+                return prepared.Errors.ToList();
+            var account = prepared.Value.Account;
+
             // Step 1: create the teacher's own database.
             // Done first because it is the step most likely to fail (server down, no permission).
             // If it fails, nothing was saved in the hub yet.
@@ -71,13 +88,6 @@ namespace ELearning.Services.Admin
 
             // Step 2: save the teacher and the login account in the hub.
             // The teacher stays turned off until every step is done.
-            var account = await FindOrCreateTeacherAccountAsync(teacherPhone, request.TeacherFullName.Trim());
-
-            // A person who already has a password (for example a teacher of another subject) needs no invite.
-            InviteDto? invite = null;
-            if (account.PasswordHash is null)
-                invite = AccountInvite.Start(account, UtcNow(), _authOptions.InviteValidDays);
-
             var tenant = new Tenant
             {
                 Slug = slug,
@@ -102,6 +112,7 @@ namespace ELearning.Services.Admin
                     TenantUserId = teacherUserId,
                 });
                 tenant.IsActive = true;
+                _audit.Add("TeacherRegistered", nameof(Tenant), tenant.Id, new { slug, username = account.Username, existingAccount = prepared.Value.ExistingAccount });
                 await _hub.SaveChangesAsync();
             }
             catch (Exception exception)
@@ -117,7 +128,7 @@ namespace ELearning.Services.Admin
             return new CreateTenantResponse
             {
                 Tenant = ToDto(tenant, account),
-                Invite = invite,
+                ExistingAccount = prepared.Value.ExistingAccount,
             };
         }
 
@@ -148,39 +159,78 @@ namespace ELearning.Services.Admin
             // Turning a teacher off blocks every request to that teacher's platform at once,
             // because each request checks this flag (see TenantResolutionMiddleware).
             tenant.IsActive = isActive;
+            _audit.Add(isActive ? "TeacherTurnedOn" : "TeacherTurnedOff", nameof(Tenant), tenantId);
             await _hub.SaveChangesAsync();
             return Result.Ok();
         }
 
-        public async Task<Result<InviteDto>> ResetTeacherInviteAsync(int tenantId)
+        public async Task<Result> ResetTeacherPasswordAsync(int tenantId, ResetPasswordRequest request)
         {
-            var teacherAccount = await _hub.Memberships
+            var account = await _hub.Memberships
                 .Where(m => m.TenantId == tenantId && m.Role == MembershipRole.Teacher)
                 .Select(m => m.Account)
                 .FirstOrDefaultAsync();
+            if (account is null)
+                return TenantNotFound;
 
-            if (teacherAccount is null)
-                return Error.NotFound("Tenant.NotFound", "This teacher was not found.");
+            var problem = await _staffAccounts.ResetPasswordAsync(account, request.NewPassword);
+            if (problem is not null)
+                return problem;
 
-            // The new code lets the teacher set a new password. It replaces any older code.
-            var invite = AccountInvite.Start(teacherAccount, UtcNow(), _authOptions.InviteValidDays);
+            _audit.Add("TeacherPasswordReset", nameof(Tenant), tenantId);
             await _hub.SaveChangesAsync();
-            return invite;
+            return Result.Ok();
         }
 
-        private async Task<Account> FindOrCreateTeacherAccountAsync(string phoneNumber, string fullName)
+        public async Task<Result<List<AssistantDto>>> ListAssistantsAsync(int tenantId)
         {
-            var account = await _hub.Accounts.FirstOrDefaultAsync(a => a.PhoneNumber == phoneNumber);
-            if (account is not null)
-                return account;
+            var connectionString = await ConnectionStringOfAsync(tenantId);
+            if (connectionString is null)
+                return TenantNotFound;
 
-            account = new Account
+            await using var database = _tenantDatabases.Open(connectionString);
+            return await _assistantAccounts.ListAsync(database, tenantId);
+        }
+
+        public async Task<Result<CreateAssistantResponse>> CreateAssistantAsync(int tenantId, CreateAssistantRequest request)
+        {
+            var connectionString = await ConnectionStringOfAsync(tenantId);
+            if (connectionString is null)
+                return TenantNotFound;
+
+            await using var database = _tenantDatabases.Open(connectionString);
+            var created = await _assistantAccounts.CreateAsync(database, tenantId, request);
+            if (created.IsSuccess)
             {
-                FullName = fullName,
-                PhoneNumber = phoneNumber,
-            };
-            _hub.Accounts.Add(account);
-            return account;
+                _audit.Add("AssistantAddedByOwner", nameof(Tenant), tenantId, new { assistantUserId = created.Value.Assistant.Id, username = created.Value.Assistant.Username });
+                await _hub.SaveChangesAsync();
+            }
+            return created;
+        }
+
+        public async Task<Result> ResetAssistantPasswordAsync(int tenantId, int assistantUserId, ResetPasswordRequest request)
+        {
+            var account = await _hub.Memberships
+                .Where(m => m.TenantId == tenantId && m.TenantUserId == assistantUserId && m.Role == MembershipRole.Assistant)
+                .Select(m => m.Account)
+                .FirstOrDefaultAsync();
+            if (account is null)
+                return Error.NotFound("Assistant.NotFound", "This assistant was not found.");
+
+            var problem = await _staffAccounts.ResetPasswordAsync(account, request.NewPassword);
+            if (problem is not null)
+                return problem;
+
+            _audit.Add("AssistantPasswordResetByOwner", nameof(Tenant), tenantId, new { assistantUserId });
+            await _hub.SaveChangesAsync();
+            return Result.Ok();
+        }
+
+        private static Error TenantNotFound => Error.NotFound("Tenant.NotFound", "This teacher was not found.");
+
+        private Task<string?> ConnectionStringOfAsync(int tenantId)
+        {
+            return _hub.Tenants.Where(t => t.Id == tenantId).Select(t => (string?)t.ConnectionString).FirstOrDefaultAsync();
         }
 
         // Returns the id of the teacher's row inside the teacher's own database.
@@ -217,6 +267,9 @@ namespace ELearning.Services.Admin
                 CreatedAt = tenant.CreatedAt,
                 TeacherFullName = teacherAccount?.FullName,
                 TeacherPhoneNumber = teacherAccount?.PhoneNumber,
+                TeacherEmail = teacherAccount?.Email,
+                TeacherUsername = teacherAccount?.Username,
+                CustomDomain = tenant.CustomDomain,
             };
         }
 

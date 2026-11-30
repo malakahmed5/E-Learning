@@ -52,6 +52,15 @@ namespace ELearning.Services.Security
             return builder.ToString();
         }
 
+        // A code of digits only, for example "048213". Used for the login code sent by email.
+        public static string GenerateDigits(int length)
+        {
+            var digits = new char[length];
+            for (var index = 0; index < length; index++)
+                digits[index] = (char)('0' + RandomNumberGenerator.GetInt32(10));
+            return new string(digits);
+        }
+
         // One-way hash (SHA-256) written as 64 hex characters.
         // We store this instead of the real value, so a database leak does not reveal the secret.
         public static string Hash(string value)

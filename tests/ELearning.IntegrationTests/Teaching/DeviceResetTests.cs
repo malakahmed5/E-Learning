@@ -1,21 +1,22 @@
 using ELearning.IntegrationTests.Infrastructure;
 using ELearning.Shared.DTOs;
+using ELearning.Shared.DTOs.Alerts;
 using ELearning.Shared.DTOs.Auth;
 using ELearning.Shared.DTOs.Teaching;
 using System.Net;
 
 namespace ELearning.IntegrationTests.Teaching
 {
-    // A student account works on one device. Staff can unlock it for a new device, at most twice per term.
+    // A student account works on one device (owner's decisions L6, L7, L9 of 2026-11-26):
+    // a login from a second device locks the account everywhere and alerts the staff;
+    // the staff clear the device, with no limit, and the next login links the new device.
     [Collection(ApiCollection.Name)]
     public class DeviceResetTests
     {
-        private readonly ApiFixture _fixture;
         private readonly TestApi _api;
 
         public DeviceResetTests(ApiFixture fixture)
         {
-            _fixture = fixture;
             _api = new TestApi(fixture);
         }
 
@@ -35,97 +36,128 @@ namespace ELearning.IntegrationTests.Teaching
             return staffClient.PostAsync($"/api/students/{studentId}/device-reset", null);
         }
 
-        [Fact]
-        public async Task After_a_reset_the_student_can_log_in_from_a_new_phone_and_the_old_phone_stops()
+        private static async Task<List<StaffAlertDto>> AlertsAsync(HttpClient staffClient)
         {
-            await _api.EnsureCurrentTermAsync();
-            var (_, teacherClient, student) = await TeacherWithStudentAsync();
-
-            var oldPhoneSession = await _api.LoginStudentAsync(student.PhoneNumber, "old-phone");
-            var newPhoneBefore = await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "new-phone");
-            await TestApi.AssertProblemAsync(newPhoneBefore, HttpStatusCode.Forbidden, "Auth.DeviceMismatch");
-
-            var reset = await ResetAsync(teacherClient, student.Id);
-            var result = await TestApi.ReadAsync<DeviceResetDto>(reset);
-            Assert.Equal(1, result.UsedInCurrentTerm);
-            Assert.Equal(2, result.Limit);
-
-            // The new phone becomes the linked device.
-            await _api.LoginStudentAsync(student.PhoneNumber, "new-phone");
-
-            // The old phone can no longer log in, and its saved session is cancelled.
-            var oldPhoneLogin = await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "old-phone");
-            await TestApi.AssertProblemAsync(oldPhoneLogin, HttpStatusCode.Forbidden, "Auth.DeviceMismatch");
-
-            var oldPhoneRefresh = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/refresh",
-                new RefreshRequest { RefreshToken = oldPhoneSession.RefreshToken, DeviceId = "old-phone" });
-            Assert.Equal(HttpStatusCode.Unauthorized, oldPhoneRefresh.StatusCode);
+            return await TestApi.ReadAsync<List<StaffAlertDto>>(await staffClient.GetAsync("/api/alerts"));
         }
 
         [Fact]
-        public async Task The_third_reset_in_one_term_is_refused()
+        public async Task The_students_list_says_whether_a_device_is_linked()
         {
-            await _api.EnsureCurrentTermAsync();
             var (_, teacherClient, student) = await TeacherWithStudentAsync();
+            Assert.False((await _api.GetStudentAsync(teacherClient, student.Id)).HasDevice);
 
             await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
+            Assert.True((await _api.GetStudentAsync(teacherClient, student.Id)).HasDevice);
+
             Assert.Equal(HttpStatusCode.OK, (await ResetAsync(teacherClient, student.Id)).StatusCode);
-
-            await _api.LoginStudentAsync(student.PhoneNumber, "phone-2");
-            var second = await TestApi.ReadAsync<DeviceResetDto>(await ResetAsync(teacherClient, student.Id));
-            Assert.Equal(2, second.UsedInCurrentTerm);
-
-            await _api.LoginStudentAsync(student.PhoneNumber, "phone-3");
-            var third = await ResetAsync(teacherClient, student.Id);
-            await TestApi.AssertProblemAsync(third, HttpStatusCode.Conflict, "Device.LimitReached");
-
-            // The third phone stays the linked one.
-            await _api.LoginStudentAsync(student.PhoneNumber, "phone-3");
+            Assert.False((await _api.GetStudentAsync(teacherClient, student.Id)).HasDevice);
         }
 
         [Fact]
-        public async Task A_reset_is_not_used_up_when_no_device_is_linked()
+        public async Task A_second_device_locks_the_account_on_both_devices_and_alerts_the_staff()
         {
-            await _api.EnsureCurrentTermAsync();
+            var (teacher, teacherClient, student) = await TeacherWithStudentAsync();
+            var (_, assistantSession, _) = await _api.CreateAssistantAsync(teacher);
+            var assistantClient = _api.WithToken(assistantSession.AccessToken);
+
+            var firstPhone = await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
+            var firstPhoneClient = _api.WithToken(firstPhone.AccessToken);
+            Assert.Equal(HttpStatusCode.OK, (await firstPhoneClient.GetAsync("/api/profile")).StatusCode);
+
+            // The right password from another phone: refused, and no code is sent.
+            var emailsBefore = _api.Emails.SentTo(TestApi.EmailFor(student.PhoneNumber)).Count;
+            var secondPhone = await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "phone-2");
+            await TestApi.AssertProblemAsync(secondPhone, HttpStatusCode.Forbidden, "Auth.DeviceBlocked");
+            Assert.Equal(emailsBefore, _api.Emails.SentTo(TestApi.EmailFor(student.PhoneNumber)).Count);
+
+            // The first phone is out too: its open page stops at once, and its saved login no longer renews.
+            await TestApi.AssertProblemAsync(await firstPhoneClient.GetAsync("/api/profile"), HttpStatusCode.Forbidden, "Auth.DeviceBlocked");
+            var refresh = await TestApi.PostAsync(_api.Anonymous(), "/api/auth/refresh",
+                new RefreshRequest { RefreshToken = firstPhone.RefreshToken, DeviceId = "phone-1" });
+            Assert.NotEqual(HttpStatusCode.OK, refresh.StatusCode);
+            var firstPhoneAgain = await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "phone-1");
+            await TestApi.AssertProblemAsync(firstPhoneAgain, HttpStatusCode.Forbidden, "Auth.DeviceBlocked");
+
+            // The teacher and the assistant both see one alert about this student, even after more tries.
+            await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "phone-3");
+            var teacherAlert = Assert.Single(await AlertsAsync(teacherClient));
+            Assert.Equal("TwoDeviceLogin", teacherAlert.Kind);
+            Assert.Equal(student.Id, teacherAlert.StudentId);
+            Assert.Equal(student.FullName, teacherAlert.StudentName);
+            Assert.Single(await AlertsAsync(assistantClient));
+        }
+
+        [Fact]
+        public async Task Clearing_the_device_unlocks_the_account_closes_the_alert_and_the_next_device_becomes_the_one()
+        {
+            var (teacher, teacherClient, student) = await TeacherWithStudentAsync();
+            var (_, assistantSession, _) = await _api.CreateAssistantAsync(teacher);
+            var assistantClient = _api.WithToken(assistantSession.AccessToken);
+
+            await _api.LoginStudentAsync(student.PhoneNumber, "old-phone");
+            await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "new-phone");
+
+            var reset = await ResetAsync(assistantClient, student.Id);
+            Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+            Assert.Equal(1, (await TestApi.ReadAsync<DeviceResetDto>(reset)).TotalResets);
+            Assert.Empty(await AlertsAsync(teacherClient));
+
+            // The new phone logs in and becomes the one device; the old one is now the second device.
+            await _api.LoginStudentAsync(student.PhoneNumber, "new-phone");
+            var oldPhone = await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "old-phone");
+            await TestApi.AssertProblemAsync(oldPhone, HttpStatusCode.Forbidden, "Auth.DeviceBlocked");
+        }
+
+        [Fact]
+        public async Task There_is_no_limit_on_device_changes()
+        {
             var (_, teacherClient, student) = await TeacherWithStudentAsync();
 
-            // The student never logged in, so there is nothing to unlock.
-            var first = await ResetAsync(teacherClient, student.Id);
-            var again = await ResetAsync(teacherClient, student.Id);
-            await TestApi.AssertProblemAsync(first, HttpStatusCode.Conflict, "Device.NotLinked");
-            await TestApi.AssertProblemAsync(again, HttpStatusCode.Conflict, "Device.NotLinked");
-
-            // Both real resets are still available.
-            await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
-            var real = await TestApi.ReadAsync<DeviceResetDto>(await ResetAsync(teacherClient, student.Id));
-            Assert.Equal(1, real.UsedInCurrentTerm);
+            for (var phone = 1; phone <= 4; phone++)
+            {
+                await _api.LoginStudentAsync(student.PhoneNumber, "phone-" + phone);
+                var reset = await ResetAsync(teacherClient, student.Id);
+                Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+                Assert.Equal(phone, (await TestApi.ReadAsync<DeviceResetDto>(reset)).TotalResets);
+            }
         }
 
         [Fact]
-        public async Task A_reset_needs_a_school_term_for_todays_date()
+        public async Task Clearing_needs_a_linked_device()
+        {
+            var (_, teacherClient, student) = await TeacherWithStudentAsync();
+
+            // The student never logged in, so there is nothing to clear.
+            await TestApi.AssertProblemAsync(await ResetAsync(teacherClient, student.Id), HttpStatusCode.Conflict, "Device.NotLinked");
+        }
+
+        [Fact]
+        public async Task An_alert_can_be_closed_by_hand()
         {
             var (_, teacherClient, student) = await TeacherWithStudentAsync();
             await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
+            await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "phone-2");
+            var alert = Assert.Single(await AlertsAsync(teacherClient));
 
-            try
-            {
-                // Twenty years from now no term has been added.
-                _fixture.Clock.Offset = TimeSpan.FromDays(365 * 20);
+            var resolve = await teacherClient.PostAsync($"/api/alerts/{alert.Id}/resolve", null);
 
-                // The teacher's token is checked with the real clock, so it is still accepted.
-                var response = await ResetAsync(teacherClient, student.Id);
-                await TestApi.AssertProblemAsync(response, HttpStatusCode.Conflict, "Device.NoCurrentTerm");
-            }
-            finally
-            {
-                _fixture.Clock.Offset = TimeSpan.Zero;
-            }
+            Assert.Equal(HttpStatusCode.NoContent, resolve.StatusCode);
+            Assert.Empty(await AlertsAsync(teacherClient));
         }
 
         [Fact]
-        public async Task An_assistant_can_reset_a_device_and_the_teacher_sees_it_in_the_activity_log()
+        public async Task Students_cannot_read_the_alerts()
         {
-            await _api.EnsureCurrentTermAsync();
+            var (_, _, student) = await TeacherWithStudentAsync();
+            var session = await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
+
+            Assert.Equal(HttpStatusCode.Forbidden, (await _api.WithToken(session.AccessToken).GetAsync("/api/alerts")).StatusCode);
+        }
+
+        [Fact]
+        public async Task An_assistant_clearing_a_device_is_in_the_activity_log()
+        {
             var (teacher, teacherClient, student) = await TeacherWithStudentAsync();
             var (_, session, assistant) = await _api.CreateAssistantAsync(teacher);
             await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
@@ -142,27 +174,22 @@ namespace ELearning.IntegrationTests.Teaching
         }
 
         [Fact]
-        public async Task Resets_at_one_teacher_count_for_the_same_student_at_another_teacher()
+        public async Task The_lock_counts_at_every_teacher_of_the_student()
         {
-            await _api.EnsureCurrentTermAsync();
             var (_, firstTeacherClient, student) = await TeacherWithStudentAsync();
 
             // The same person also studies with a second teacher. They have ONE account and ONE device.
             var secondTeacher = await _api.CreateTeacherAsync();
             var secondTeacherClient = _api.TeacherClient(secondTeacher);
             var secondGroup = await _api.CreateGroupAsync(secondTeacherClient);
-            var sameStudentAtSecond = await _api.CreateStudentAsync(secondTeacherClient, secondGroup.Id, student.PhoneNumber);
+            await _api.CreateStudentAsync(secondTeacherClient, secondGroup.Id, student.PhoneNumber);
 
             await _api.LoginStudentAsync(student.PhoneNumber, "phone-1");
-            Assert.Equal(HttpStatusCode.OK, (await ResetAsync(firstTeacherClient, student.Id)).StatusCode);
+            await _api.LoginAsync(student.PhoneNumber, TestApi.DefaultPassword, "phone-2");
 
-            await _api.LoginStudentAsync(student.PhoneNumber, "phone-2");
-            Assert.Equal(HttpStatusCode.OK, (await ResetAsync(secondTeacherClient, sameStudentAtSecond.Id)).StatusCode);
-
-            // Two resets were used in total, so neither teacher can do a third.
-            await _api.LoginStudentAsync(student.PhoneNumber, "phone-3");
-            var third = await ResetAsync(firstTeacherClient, student.Id);
-            await TestApi.AssertProblemAsync(third, HttpStatusCode.Conflict, "Device.LimitReached");
+            // Both teachers' staff are alerted.
+            Assert.Single(await AlertsAsync(firstTeacherClient));
+            Assert.Single(await AlertsAsync(secondTeacherClient));
         }
     }
 }
