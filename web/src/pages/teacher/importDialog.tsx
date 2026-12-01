@@ -127,6 +127,32 @@ export function ImportQuestionsDialog({ chapters, defaultChapterId, onClose, onI
               {t("import.summary", { total: String(preview.rows.length), ready: String(preview.ready) })}
               {preview.truncated && <> {t("import.truncated")}</>}
             </p>
+            <PreviewList preview={preview} kept={kept} setKept={setKept} />
+          </>
+        )}
+
+        <div className="dialog-footer">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="button" busy={busy && preview !== null} disabled={!preview || kept.length === 0} onClick={save}>
+            {t("import.save", { count: String(kept.length) })}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+// Every question read (or written by the AI) with its problems; the teacher unticks what they do not want.
+export function PreviewList({ preview, kept, setKept, rowLabel = "import.row" }: {
+  preview: ImportPreview;
+  kept: number[];
+  setKept: (update: (current: number[]) => number[]) => void;
+  rowLabel?: TranslationKey;
+}) {
+  const { t } = useI18n();
+  return (
             <ul className="pick-list import-list">
               {preview.rows.map((row, index) => (
                 <li key={index} className={row.question ? "" : "import-problem"}>
@@ -139,7 +165,7 @@ export function ImportQuestionsDialog({ chapters, defaultChapterId, onClose, onI
                       aria-label={t("import.keep", { row: String(row.row) })}
                     />
                     <span>
-                      <span className="muted small">{t("import.row", { row: String(row.row) })} · </span>
+                      <span className="muted small">{t(rowLabel, { row: String(row.row) })} · </span>
                       {row.text ? <MathText text={row.text} /> : <em className="muted">{t("import.noText")}</em>}
                       {row.type && <span className="muted small"> · {t(`bank.type.${row.type}` as TranslationKey)}</span>}
                       {row.question && <span className="muted small"> · {t(`bank.difficulty.${row.question.difficulty}` as TranslationKey)} · {t("bank.points", { count: String(row.question.points) })}</span>}
@@ -158,18 +184,5 @@ export function ImportQuestionsDialog({ chapters, defaultChapterId, onClose, onI
                 </li>
               ))}
             </ul>
-          </>
-        )}
-
-        <div className="dialog-footer">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-            {t("common.cancel")}
-          </Button>
-          <Button type="button" busy={busy && preview !== null} disabled={!preview || kept.length === 0} onClick={save}>
-            {t("import.save", { count: String(kept.length) })}
-          </Button>
-        </div>
-      </div>
-    </Dialog>
   );
 }

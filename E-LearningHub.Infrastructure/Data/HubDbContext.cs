@@ -20,6 +20,9 @@ namespace ELearningHub.Infrastructure.Data
         public DbSet<CodeBatch> CodeBatches => Set<CodeBatch>();
         public DbSet<Code> Codes => Set<Code>();
         public DbSet<HubAuditLog> AuditLogs => Set<HubAuditLog>();
+        public DbSet<AiPlan> AiPlans => Set<AiPlan>();
+        public DbSet<AiSubscription> AiSubscriptions => Set<AiSubscription>();
+        public DbSet<AiUsage> AiUsages => Set<AiUsage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

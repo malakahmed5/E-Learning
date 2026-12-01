@@ -559,6 +559,84 @@ export interface QuestionInput {
   choices: QuestionChoice[];
 }
 
+// ---------- Module 6: AI packages ----------
+
+export interface AiPlan {
+  id: number;
+  name: string;
+  price: number;
+  questionsPerMonth: number;
+  gradingsPerMonth: number;
+  isActive: boolean;
+  activeTeachers: number;
+}
+
+export interface AiPlanInput {
+  name: string;
+  price: number;
+  questionsPerMonth: number;
+  gradingsPerMonth: number;
+  isActive: boolean;
+}
+
+export interface AiPeriod {
+  id: number;
+  planName: string;
+  price: number;
+  startsAt: string;
+  endsAt: string;
+  questionsLimit: number;
+  questionsUsed: number;
+  gradingsLimit: number;
+  gradingsUsed: number;
+  source: "Owner" | "Paymob";
+  note: string | null;
+}
+
+export interface AiTeacher {
+  tenantId: number;
+  displayName: string;
+  slug: string;
+  current: AiPeriod | null;
+}
+
+// Module 6 (A11–A15): the chatbot.
+export type ChatKind = "Lesson" | "Mistake" | "TeacherHelper";
+
+export interface ChatThread {
+  id: number;
+  kind: ChatKind;
+  title: string;
+  chapterId: number | null;
+  messages: { fromUser: boolean; text: string; at: string }[];
+}
+
+export interface ChatHome {
+  dailyLimit: number;
+  usedToday: number;
+  chapters: { chapterId: number; name: string }[];
+  threads: { id: number; kind: ChatKind; title: string; lastAt: string }[];
+}
+
+export interface StartChatInput {
+  kind: ChatKind;
+  chapterId?: number | null;
+  homeworkAnswerId?: number | null;
+  examAnswerId?: number | null;
+}
+
+export interface ChapterMaterial {
+  chapterId: number;
+  fileName: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface AiStatus {
+  current: AiPeriod | null;
+  people: { accountId: number; fullName: string; questions: number; gradings: number; isStudents: boolean }[];
+}
+
 // E2: questions read from a Word or Excel file, before saving.
 export interface ImportedQuestion {
   row: number;
@@ -658,6 +736,9 @@ export interface AnswerReview {
   photoId: number | null;
   awardedPoints: number | null;
   gradedAutomatically: boolean;
+  // Module 6 (A10): staff only.
+  aiPoints?: number | null;
+  aiReason?: string | null;
 }
 
 export interface SubmissionReview {
@@ -734,6 +815,7 @@ export interface QuizResult {
 
 export interface MyQuestion {
   questionId: number;
+  answerId?: number | null;
   type: QuestionKind;
   text: string;
   imageId: number | null;
@@ -898,6 +980,7 @@ export interface MyExamItem {
 
 export interface ExamSessionQuestion {
   questionId: number;
+  answerId: number;
   type: QuestionKind;
   text: string;
   imageId: number | null;

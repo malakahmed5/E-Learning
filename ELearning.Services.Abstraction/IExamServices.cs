@@ -91,6 +91,42 @@ namespace ELearning.Services.Abstraction
         Task<Result<ExamPaperFile>> GetPaperAsync(int examId);
     }
 
+    // Module 6 (docs/13): AI packages. The owner sets packages and turns them on for teachers;
+    // the teacher and assistants see this month's package and what is left.
+    public interface IAiQuotaService
+    {
+        Task<List<ELearning.Shared.DTOs.Ai.AiPlanDto>> ListPlansAsync();
+        Task<Result<ELearning.Shared.DTOs.Ai.AiPlanDto>> CreatePlanAsync(ELearning.Shared.DTOs.Ai.SaveAiPlanRequest request);
+        Task<Result<ELearning.Shared.DTOs.Ai.AiPlanDto>> UpdatePlanAsync(int planId, ELearning.Shared.DTOs.Ai.SaveAiPlanRequest request);
+        Task<List<ELearning.Shared.DTOs.Ai.AiTeacherDto>> ListTeachersAsync();
+        Task<Result<ELearning.Shared.DTOs.Ai.AiTeacherDto>> ActivateAsync(int tenantId, ELearning.Shared.DTOs.Ai.ActivateAiPlanRequest request);
+        Task<Result> StopAsync(int tenantId);
+        Task<ELearning.Shared.DTOs.Ai.AiStatusDto> GetStatusAsync();
+    }
+
+    // Module 6 (docs/13: A9, A10): the teacher's material, AI question writing, AI grade suggestions.
+    public interface IAiTeachingService
+    {
+        Task<Result<ELearning.Shared.DTOs.Ai.ChapterMaterialDto>> SaveMaterialAsync(int chapterId, string fileName, byte[] data);
+        Task<Result<ELearning.Shared.DTOs.Ai.ChapterMaterialDto>> GetMaterialInfoAsync(int chapterId);
+        Task<Result<ExamPaperFile>> GetMaterialFileAsync(int chapterId);
+        Task<Result> DeleteMaterialAsync(int chapterId);
+        Task<Result<ImportPreviewDto>> GenerateAsync(ELearning.Shared.DTOs.Ai.GenerateQuestionsRequest request);
+        Task<Result<ELearning.Shared.DTOs.Ai.AiSuggestionDto>> SuggestHomeworkAsync(int answerId);
+        Task<Result<ELearning.Shared.DTOs.Ai.AiSuggestionDto>> SuggestExamAsync(int answerId);
+    }
+
+    // Module 6 (docs/13: A11–A15): the chatbot. Each person sees only their own conversations.
+    public interface IChatService
+    {
+        Task<Result<ELearning.Shared.DTOs.Ai.ChatHomeDto>> HomeAsync();
+        Task<Result<ELearning.Shared.DTOs.Ai.ChatThreadDto>> GetAsync(int threadId);
+        Task<Result<ELearning.Shared.DTOs.Ai.ChatThreadDto>> StartAsync(ELearning.Shared.DTOs.Ai.StartChatRequest request);
+        Task<Result<ELearning.Shared.DTOs.Ai.ChatThreadDto>> SendAsync(int threadId, ELearning.Shared.DTOs.Ai.SendChatRequest request);
+        Task<ELearning.Shared.DTOs.Ai.ChatSettingsDto> GetSettingsAsync();
+        Task<Result<ELearning.Shared.DTOs.Ai.ChatSettingsDto>> SetSettingsAsync(ELearning.Shared.DTOs.Ai.ChatSettingsDto request);
+    }
+
     // Module 5, phase 3: online exams, student side.
     public interface IMyExamService
     {

@@ -437,6 +437,8 @@ namespace ELearning.Services.Exams
                     AnswerText = q.Text,
                     q.PhotoId,
                     q.AwardedPoints,
+                    q.AiPoints,
+                    q.AiReason,
                 })
                 .ToListAsync();
             return items.Select(q => new AnswerReviewDto
@@ -456,6 +458,9 @@ namespace ELearning.Services.Exams
                 PhotoId = q.PhotoId,
                 AwardedPoints = q.AwardedPoints,
                 GradedAutomatically = q.Type is QuestionType.MultipleChoice or QuestionType.TrueFalse,
+                // Staff only: this review is never sent to students.
+                AiPoints = q.AiPoints,
+                AiReason = q.AiReason,
             }).ToList();
         }
 

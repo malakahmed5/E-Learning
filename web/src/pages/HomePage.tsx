@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import * as api from "../api/endpoints";
 import type { TenantProfile } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -90,6 +90,15 @@ export function HomePage() {
       {membership.role === "Student" && <SubscriptionCard />}
       {membership.role === "Student" && <MyHomeworkList />}
       {membership.role === "Student" && <MyExamsList />}
+      {membership.role === "Student" && (
+        <section className="card chat-card" aria-labelledby="chat-card-title">
+          <h2 id="chat-card-title">{t("chat.studentTitle")}</h2>
+          <p className="muted">{t("chat.cardBody")}</p>
+          <Link className="btn btn-primary" to="/my/chat">
+            {t("chat.open")}
+          </Link>
+        </section>
+      )}
 
       <Alert kind="info">{t("home.comingSoon")}</Alert>
     </AppLayout>

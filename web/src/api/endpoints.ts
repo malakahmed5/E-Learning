@@ -3,6 +3,14 @@
 
 import { apiBlobUrl, apiRequest, apiUpload } from "./client";
 import type {
+  AiPlan,
+  AiPlanInput,
+  AiStatus,
+  AiTeacher,
+  ChapterMaterial,
+  ChatHome,
+  ChatThread,
+  StartChatInput,
   AttemptReview,
   Exam,
   ExamInput,
@@ -677,6 +685,107 @@ export function startQuiz(targetId: number) {
 
 export function finishQuiz(targetId: number, attemptId: number, answers: { questionId: number; choiceNumber: number | null; trueFalse: boolean | null }[]) {
   return apiRequest<QuizResult>(`/api/my/homework/${targetId}/quiz/${attemptId}/finish`, { method: "POST", body: { answers } });
+}
+
+// ---------- Module 6: AI packages ----------
+
+export function listAiPlans() {
+  return apiRequest<AiPlan[]>("/api/admin/ai/plans");
+}
+
+export function createAiPlan(input: AiPlanInput) {
+  return apiRequest<AiPlan>("/api/admin/ai/plans", { method: "POST", body: input });
+}
+
+export function updateAiPlan(planId: number, input: AiPlanInput) {
+  return apiRequest<AiPlan>(`/api/admin/ai/plans/${planId}`, { method: "PUT", body: input });
+}
+
+export function listAiTeachers() {
+  return apiRequest<AiTeacher[]>("/api/admin/ai/teachers");
+}
+
+export function activateAiPlan(tenantId: number, planId: number, note: string | null) {
+  return apiRequest<AiTeacher>(`/api/admin/ai/teachers/${tenantId}/activate`, { method: "POST", body: { planId, note } });
+}
+
+export function stopAiPlan(tenantId: number) {
+  return apiRequest<void>(`/api/admin/ai/teachers/${tenantId}/stop`, { method: "POST" });
+}
+
+export function generateQuestions(input: { chapterId: number; topicId: number | null; count: number; type: QuestionKind | null; difficulty: Difficulty; notes: string | null }) {
+  return apiRequest<ImportPreview>("/api/ai/questions/generate", { method: "POST", body: input });
+}
+
+export function suggestHomeworkGrade(answerId: number) {
+  return apiRequest<{ answerId: number; points: number; maxPoints: number; reason: string }>(`/api/ai/suggest/homework/${answerId}`, { method: "POST" });
+}
+
+export function suggestExamGrade(answerId: number) {
+  return apiRequest<{ answerId: number; points: number; maxPoints: number; reason: string }>(`/api/ai/suggest/exam/${answerId}`, { method: "POST" });
+}
+
+export function getChapterMaterial(chapterId: number) {
+  return apiRequest<ChapterMaterial>(`/api/ai/chapters/${chapterId}/material`);
+}
+
+export function uploadChapterMaterial(chapterId: number, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<ChapterMaterial>(`/api/ai/chapters/${chapterId}/material`, form, "POST");
+}
+
+export function chapterMaterialUrl(chapterId: number) {
+  return apiBlobUrl(`/api/ai/chapters/${chapterId}/material/file`);
+}
+
+export function deleteChapterMaterial(chapterId: number) {
+  return apiRequest<void>(`/api/ai/chapters/${chapterId}/material`, { method: "DELETE" });
+}
+
+// Module 6: the chatbot. Students use /api/my/chat, staff /api/ai/chat.
+export function getMyChat() {
+  return apiRequest<ChatHome>("/api/my/chat");
+}
+
+export function getMyChatThread(threadId: number) {
+  return apiRequest<ChatThread>(`/api/my/chat/threads/${threadId}`);
+}
+
+export function startMyChat(input: StartChatInput) {
+  return apiRequest<ChatThread>("/api/my/chat/threads", { method: "POST", body: input });
+}
+
+export function sendMyChat(threadId: number, text: string) {
+  return apiRequest<ChatThread>(`/api/my/chat/threads/${threadId}/messages`, { method: "POST", body: { text } });
+}
+
+export function getStaffChat() {
+  return apiRequest<ChatHome>("/api/ai/chat");
+}
+
+export function getStaffChatThread(threadId: number) {
+  return apiRequest<ChatThread>(`/api/ai/chat/threads/${threadId}`);
+}
+
+export function startStaffChat(input: StartChatInput) {
+  return apiRequest<ChatThread>("/api/ai/chat/threads", { method: "POST", body: input });
+}
+
+export function sendStaffChat(threadId: number, text: string) {
+  return apiRequest<ChatThread>(`/api/ai/chat/threads/${threadId}/messages`, { method: "POST", body: { text } });
+}
+
+export function getChatSettings() {
+  return apiRequest<{ dailyLimit: number }>("/api/ai/chat/settings");
+}
+
+export function setChatSettings(dailyLimit: number) {
+  return apiRequest<{ dailyLimit: number }>("/api/ai/chat/settings", { method: "PUT", body: { dailyLimit } });
+}
+
+export function getAiStatus() {
+  return apiRequest<AiStatus>("/api/ai/status");
 }
 
 // ---------- Module 5, phase 3: online exams (staff) ----------

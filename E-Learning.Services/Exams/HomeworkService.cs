@@ -272,7 +272,7 @@ namespace ELearning.Services.Exams
             if (submission is null)
                 return ExamErrors.SubmissionNotFound;
 
-            var items = await HomeworkReview.LoadAsync(_database, submission.Target.HomeworkId, submission.Id);
+            var items = await HomeworkReview.LoadAsync(_database, submission.Target.HomeworkId, submission.Id, includeAi: true);
             return new SubmissionReviewDto
             {
                 SubmissionId = submission.Id,
@@ -408,7 +408,8 @@ namespace ELearning.Services.Exams
     // One homework's questions with one student's answers. Shared by the staff review and the student's result.
     public static class HomeworkReview
     {
-        public static async Task<List<AnswerReviewDto>> LoadAsync(IELearningDbContext database, int homeworkId, int? submissionId)
+        // includeAi: the AI's suggestions are for the staff only (A10).
+        public static async Task<List<AnswerReviewDto>> LoadAsync(IELearningDbContext database, int homeworkId, int? submissionId, bool includeAi = false)
         {
             var questions = await database.HomeworkQuestions.AsNoTracking()
                 .Where(q => q.HomeworkId == homeworkId)
@@ -449,6 +450,8 @@ namespace ELearning.Services.Exams
                     PhotoId = answer?.PhotoId,
                     AwardedPoints = answer?.AwardedPoints,
                     GradedAutomatically = q.Type is QuestionType.MultipleChoice or QuestionType.TrueFalse,
+                    AiPoints = includeAi ? answer?.AiPoints : null,
+                    AiReason = includeAi ? answer?.AiReason : null,
                 };
             }).ToList();
         }

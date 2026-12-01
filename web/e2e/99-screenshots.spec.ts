@@ -76,6 +76,8 @@ test("owner pages", async ({ browser }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "الفصول الدراسية" }).click();
   await shot(page, "15-owner-terms");
+  await page.getByRole("link", { name: "باقات الذكاء الاصطناعي" }).click();
+  await shot(page, "48-owner-ai-packages");
   await page.context().close();
 });
 
@@ -107,6 +109,8 @@ test("teacher pages", async ({ browser }) => {
     ["بنك الأسئلة", "37-question-bank"],
     ["الواجبات", "39-homework"],
     ["الامتحانات", "44-exams"],
+    ["الذكاء الاصطناعي", "49-teacher-ai"],
+    ["المساعد الذكي", "52-teacher-chat"],
     ["صفحتي", "31-teacher-my-page"],
     ["المساعدون", "32-teacher-assistants"],
   ] as const) {
@@ -118,6 +122,13 @@ test("teacher pages", async ({ browser }) => {
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "استيراد من Word أو Excel" }).click();
       await shot(page, "45-question-import");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "توليد أسئلة بالذكاء الاصطناعي" }).click();
+      const generate = page.getByRole("dialog", { name: "توليد أسئلة بالذكاء الاصطناعي" });
+      await generate.getByLabel("عدد الأسئلة (لحد 20)").fill("3");
+      await generate.getByRole("button", { name: "اعمل 3 سؤال" }).click();
+      await expect(generate.getByText("جاهزين", { exact: false })).toBeVisible();
+      await shot(page, "50-ai-generate");
       await page.keyboard.press("Escape");
     }
     if (name === "44-exams") {
@@ -185,6 +196,10 @@ test("assistant and student pages", async ({ browser }) => {
   await enterLoginCode(student, "mona@e2e.test");
   await expect(student.getByTestId("subscription-card")).toBeVisible();
   await shot(student, "42-student-home");
+  await student.getByRole("link", { name: "افتح المساعد" }).click();
+  await expect(student.getByRole("heading", { name: "اسأل المساعد الذكي" })).toBeVisible();
+  await shot(student, "51-student-chat");
+  await student.goBack();
 
   // The same student on a second device: locked.
   const second = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();

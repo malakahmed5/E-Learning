@@ -327,6 +327,7 @@ namespace ELearning.Services.Exams
                 .OrderBy(q => q.SortOrder)
                 .Select(q => new
                 {
+                    q.Id,
                     q.QuestionId,
                     q.Points,
                     q.ChoiceOrder,
@@ -376,6 +377,7 @@ namespace ELearning.Services.Exams
                     return new ExamSessionQuestionDto
                     {
                         QuestionId = q.QuestionId,
+                        AnswerId = q.Id,
                         Type = (QuestionKind)q.Type,
                         Text = q.Text,
                         ImageId = q.ImageId,

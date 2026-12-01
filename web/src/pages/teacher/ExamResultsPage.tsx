@@ -190,6 +190,7 @@ function AttemptDialog({ attemptId, onClose, onChanged }: { attemptId: number; o
                 answer={answer}
                 busy={busy}
                 onGrade={(points) => answer.answerId !== null && run(() => api.gradeExamAnswer(answer.answerId!, points), null)}
+                onSuggest={() => api.suggestExamGrade(answer.answerId!)}
               />
             ))}
           </ol>

@@ -105,6 +105,10 @@ namespace ELearning.Core.Entities.Exams
         public decimal? AwardedPoints { get; set; }
         public int? GradedByUserId { get; set; }
         public DateTime? GradedAt { get; set; }
+
+        // Module 6 (A10): the AI's suggested grade and its reason. Only a suggestion: a person grades and approves.
+        public decimal? AiPoints { get; set; }
+        public string? AiReason { get; set; }
     }
 
     // A new deadline for one student (E14): the teacher reopens homework the student missed (for example, with an excuse).

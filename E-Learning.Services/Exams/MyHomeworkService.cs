@@ -525,6 +525,7 @@ namespace ELearning.Services.Exams
                 Questions = items.Select(i => new MyQuestionDto
                 {
                     QuestionId = i.QuestionId,
+                    AnswerId = i.AnswerId,
                     Type = i.Type,
                     Text = i.Text,
                     ImageId = i.ImageId,

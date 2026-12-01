@@ -134,6 +134,8 @@ try {
             @{ File = "10-import-and-pdf.spec.ts"; Grep = "imports questions|uploads an exam" },
             @{ File = "10-import-and-pdf.spec.ts"; Grep = "reads the PDF" },
             @{ File = "10-import-and-pdf.spec.ts"; Grep = "paper next to the results" },
+            @{ File = "11-ai.spec.ts"; Grep = "owner makes a package|uploads a booklet|suggests a grade" },
+            @{ File = "11-ai.spec.ts"; Grep = "daily chatbot limit|until the daily limit" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

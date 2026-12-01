@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import * as api from "../../api/endpoints";
 import type { AnswerInput, ExamSession, ExamSessionQuestion } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
@@ -214,6 +214,35 @@ export function TakeExamPage() {
   );
 }
 
+// Module 6 (A11): after approval, the student asks the chatbot why an answer was wrong.
+export function AskWhy({ examAnswerId, homeworkAnswerId }: { examAnswerId?: number; homeworkAnswerId?: number | null }) {
+  const { t, errorMessage } = useI18n();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function ask() {
+    setBusy(true);
+    setError(null);
+    try {
+      const thread = await api.startMyChat({ kind: "Mistake", examAnswerId: examAnswerId ?? null, homeworkAnswerId: homeworkAnswerId ?? null });
+      navigate(`/my/chat?thread=${thread.id}`);
+    } catch (problem) {
+      setError(errorMessage(problem));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="ask-why">
+      <Button variant="ghost" busy={busy} onClick={ask}>
+        ❓ {t("chat.askWhy")}
+      </Button>
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function ExamItem({ attemptId, number, question, onPaper, canAnswer, approved, saving, onSave, onError }: {
   attemptId: number;
   number: number;
@@ -267,6 +296,7 @@ function ExamItem({ attemptId, number, question, onPaper, canAnswer, approved, s
           <MathText text={question.text} />
         </p>
       )}
+      {approved && question.awardedPoints !== null && question.awardedPoints < question.points && <AskWhy examAnswerId={question.answerId} />}
       {question.imageId !== null && <AuthImage path={`/api/my/exams/attempts/${attemptId}/images/${question.imageId}`} alt={t("bank.picture")} />}
 
       {question.type === "MultipleChoice" && (

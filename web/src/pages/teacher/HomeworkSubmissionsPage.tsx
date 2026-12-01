@@ -250,6 +250,7 @@ function ReviewDialog({ submissionId, onClose, onChanged }: { submissionId: numb
                 answer={answer}
                 busy={busy}
                 onGrade={(points) => answer.answerId !== null && run(() => api.gradeAnswer(answer.answerId!, points), null)}
+                onSuggest={() => api.suggestHomeworkGrade(answer.answerId!)}
               />
             ))}
           </ol>
@@ -259,9 +260,33 @@ function ReviewDialog({ submissionId, onClose, onChanged }: { submissionId: numb
   );
 }
 
-export function ReviewItem({ number, answer, busy, onGrade }: { number: number; answer: AnswerReview; busy: boolean; onGrade: (points: number) => void }) {
-  const { t } = useI18n();
+export function ReviewItem({ number, answer, busy, onGrade, onSuggest }: {
+  number: number;
+  answer: AnswerReview;
+  busy: boolean;
+  onGrade: (points: number) => void;
+  // Module 6 (A10): asks the AI for a suggested grade. Only a suggestion: the grader saves the grade.
+  onSuggest?: () => Promise<{ points: number; reason: string }>;
+}) {
+  const { t, errorMessage } = useI18n();
   const [points, setPoints] = useState(answer.awardedPoints !== null ? String(answer.awardedPoints) : "");
+  const [suggestion, setSuggestion] = useState<{ points: number; reason: string } | null>(answer.aiPoints !== null && answer.aiPoints !== undefined ? { points: answer.aiPoints, reason: answer.aiReason ?? "" } : null);
+  const [asking, setAsking] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const hasAnswer = answer.answerId !== null && (answer.type === "Written" ? !!answer.answerText : answer.photoId !== null);
+
+  async function suggest() {
+    if (!onSuggest) return;
+    setAsking(true);
+    setSuggestError(null);
+    try {
+      setSuggestion(await onSuggest());
+    } catch (problem) {
+      setSuggestError(errorMessage(problem));
+    } finally {
+      setAsking(false);
+    }
+  }
 
   return (
     <li className="question-card">
@@ -299,6 +324,33 @@ export function ReviewItem({ number, answer, busy, onGrade }: { number: number; 
         <p className="small muted">
           {t("bank.modelAnswer")}: <MathText text={answer.modelAnswer} />
         </p>
+      )}
+
+      {!answer.gradedAutomatically && onSuggest && hasAnswer && (
+        <div className="ai-suggestion" aria-live="polite">
+          {suggestion ? (
+            <>
+              <p>
+                <strong>{t("aiGrade.suggested", { points: String(suggestion.points), max: String(answer.points) })}</strong>
+              </p>
+              {suggestion.reason && <p className="small">{suggestion.reason}</p>}
+              <div className="row-actions">
+                <Button variant="secondary" onClick={() => setPoints(String(suggestion.points))}>
+                  {t("aiGrade.use")}
+                </Button>
+                <Button variant="ghost" busy={asking} onClick={suggest}>
+                  {t("aiGrade.again")}
+                </Button>
+              </div>
+              <p className="field-hint">{t("aiGrade.hint")}</p>
+            </>
+          ) : (
+            <Button variant="ghost" busy={asking} onClick={suggest}>
+              ✨ {t("aiGrade.ask")}
+            </Button>
+          )}
+          {suggestError && <p className="field-error" role="alert">{suggestError}</p>}
+        </div>
       )}
 
       <div className="grade-row">

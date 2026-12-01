@@ -137,6 +137,10 @@ namespace ELearning.Shared.DTOs.Exams
         public decimal? AwardedPoints { get; set; }
         // Multiple choice and true/false are graded by the platform.
         public bool GradedAutomatically { get; set; }
+
+        // Module 6 (A10): the AI's suggested grade and reason. Staff only; never sent to students.
+        public decimal? AiPoints { get; set; }
+        public string? AiReason { get; set; }
     }
 
     public class SubmissionReviewDto
@@ -263,6 +267,8 @@ namespace ELearning.Shared.DTOs.Exams
     public class MyQuestionDto
     {
         public int QuestionId { get; set; }
+        // This student's answer row (to ask the chatbot about it after approval).
+        public int? AnswerId { get; set; }
         public QuestionKind Type { get; set; }
         public string Text { get; set; } = default!;
         public int? ImageId { get; set; }

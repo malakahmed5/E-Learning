@@ -17,5 +17,10 @@ namespace ELearning.Core.Entities.Settings
 
         // Null until the teacher chooses (the website asks at the first login).
         public PaymentMode? PaymentMode { get; set; }
+
+        // Module 6 (docs/13: A13): how many chatbot messages each student may send per day.
+        public int ChatDailyLimit { get; set; } = DefaultChatDailyLimit;
+
+        public const int DefaultChatDailyLimit = 20;
     }
 }

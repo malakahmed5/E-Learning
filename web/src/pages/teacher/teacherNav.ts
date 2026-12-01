@@ -38,6 +38,8 @@ export function teacherNavItems(role: Role, permissions: Permission[] | null = n
     items.push({ to: "/homework", label: "teacher.nav.homework" });
     items.push({ to: "/exams", label: "teacher.nav.exams" });
     items.push({ to: "/question-bank", label: "teacher.nav.questionBank" });
+    items.push({ to: "/ai", label: "teacher.nav.ai" });
+    items.push({ to: "/ai/chat", label: "teacher.nav.aiChat" });
   }
   if (can(member, "Codes")) items.push({ to: "/codes", label: "teacher.nav.codes" });
 

@@ -18,6 +18,9 @@ namespace ELearningHub.Core.Contracts
         DbSet<CodeBatch> CodeBatches { get; }
         DbSet<Code> Codes { get; }
         DbSet<HubAuditLog> AuditLogs { get; }
+        DbSet<AiPlan> AiPlans { get; }
+        DbSet<AiSubscription> AiSubscriptions { get; }
+        DbSet<AiUsage> AiUsages { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }

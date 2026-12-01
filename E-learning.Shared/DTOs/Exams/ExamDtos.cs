@@ -218,6 +218,8 @@ namespace ELearning.Shared.DTOs.Exams
     public class ExamSessionQuestionDto
     {
         public int QuestionId { get; set; }
+        // This student's answer row (to ask the chatbot about it after approval).
+        public int AnswerId { get; set; }
         public QuestionKind Type { get; set; }
         public string Text { get; set; } = default!;
         public int? ImageId { get; set; }

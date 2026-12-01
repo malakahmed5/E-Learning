@@ -10,6 +10,7 @@ import { Alert, Button, ConfirmDialog, ErrorState, SkeletonRows } from "../../co
 import { useI18n } from "../../i18n";
 import { StateBadge } from "./MyHomeworkList";
 import { QuizPanel } from "./QuizPanel";
+import { AskWhy } from "./TakeExamPage";
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -319,6 +320,7 @@ function SolveItem({ targetId, number, question, canAnswer, approved, saving, on
         </div>
       )}
 
+      {approved && question.awardedPoints !== null && question.awardedPoints < question.points && question.answerId && <AskWhy homeworkAnswerId={question.answerId} />}
       {approved && question.modelAnswer && (
         <p className="small model-answer">
           {t("bank.modelAnswer")}: <MathText text={question.modelAnswer} />

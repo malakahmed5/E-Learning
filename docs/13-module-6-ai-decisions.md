@@ -15,6 +15,10 @@ Asked in Egyptian Arabic, in two rounds of four questions. Builds on docs/12 (E2
 | A9 | Question generation source | **Both**: from the teacher's material (PDF / booklet uploaded per chapter) when it exists, otherwise from the year, chapter and topic names. The teacher picks which generated questions to keep (E2). |
 | A10 | AI grading | **A suggestion only**: the AI puts a grade and a reason next to each written answer and each photo of a handwritten solution; the teacher or assistant accepts or changes it, then approves (E11, E12). Nothing reaches the student without approval. |
 | A11 | Chatbot | **All three uses, built after generation and grading, at the end of Module 6**: students ask about the lessons (answers only from the teacher's material); students ask "why is my answer wrong?" after approval; a helper for the teacher in the question bank. |
+| A12 | Chatbot cost | **Counted from the same gradings number** of the teacher's package: one chatbot answer = one grading. |
+| A13 | Chatbot limit per student | **A daily limit set by the teacher** (messages per student per day). |
+| A14 | Turning the chatbot off | **No: always on** while the teacher has a package with gradings left. |
+| A15 | Privacy | **The teacher does not see what students ask the chatbot.** Conversations are visible to the student only; the teacher sees only how many chatbot answers came out of the package, as one line for all students. |
 
 ## Order of building inside Module 6
 
@@ -24,7 +28,6 @@ Asked in Egyptian Arabic, in two rounds of four questions. Builds on docs/12 (E2
 4. AI grade suggestions for written and photo answers (homework and exams).
 5. Chatbot: student lesson questions, "explain my mistake", teacher helper.
 
-## Still open (to ask when we reach them)
+## Still open
 
 - Package prices and amounts (the owner enters them in the dashboard; no default prices are assumed in the code).
-- Chatbot limits (questions per student per day) and whether they count against the teacher's package.

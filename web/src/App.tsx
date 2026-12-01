@@ -15,6 +15,8 @@ import { DashboardPage } from "./pages/admin/DashboardPage";
 import { TeachersPage } from "./pages/admin/TeachersPage";
 import { CodesPage } from "./pages/admin/CodesPage";
 import { TermsPage } from "./pages/admin/TermsPage";
+import { AiPlansPage } from "./pages/admin/AiPlansPage";
+import { AiPage } from "./pages/teacher/AiPage";
 import { ActivityLogPage } from "./pages/teacher/ActivityLogPage";
 import { BoardPage } from "./pages/teacher/BoardPage";
 import { CardsPage } from "./pages/teacher/CardsPage";
@@ -38,6 +40,7 @@ const HomeworkSubmissionsPage = lazy(() => import("./pages/teacher/HomeworkSubmi
 const ExamsPage = lazy(() => import("./pages/teacher/ExamsPage").then((module) => ({ default: module.ExamsPage })));
 const ExamResultsPage = lazy(() => import("./pages/teacher/ExamResultsPage").then((module) => ({ default: module.ExamResultsPage })));
 const TakeExamPage = lazy(() => import("./pages/student/TakeExamPage").then((module) => ({ default: module.TakeExamPage })));
+const ChatPage = lazy(() => import("./pages/ChatPage").then((module) => ({ default: module.ChatPage })));
 const SolveHomeworkPage = lazy(() => import("./pages/student/SolveHomeworkPage").then((module) => ({ default: module.SolveHomeworkPage })));
 
 export function App() {
@@ -73,6 +76,10 @@ function AppRoutes() {
       <Route path="/admin/dashboard" element={<RequireAdmin><DashboardPage /></RequireAdmin>} />
       <Route path="/admin/teachers" element={<RequireAdmin><TeachersPage /></RequireAdmin>} />
       <Route path="/admin/terms" element={<RequireAdmin><TermsPage /></RequireAdmin>} />
+      <Route path="/admin/ai" element={<RequireAdmin><AiPlansPage /></RequireAdmin>} />
+      <Route path="/ai" element={<RequireRole roles={["Teacher", "Assistant"]}><AiPage /></RequireRole>} />
+      <Route path="/ai/chat" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><ChatPage /></Suspense></RequireRole>} />
+      <Route path="/my/chat" element={<RequireRole roles={["Student"]}><Suspense fallback={<LoadingScreen />}><ChatPage /></Suspense></RequireRole>} />
       <Route path="/admin/codes" element={<RequireAdmin><CodesPage /></RequireAdmin>} />
 
       <Route path="/t/:slug" element={<TeacherPublicPage />} />

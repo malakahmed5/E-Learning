@@ -218,6 +218,150 @@ namespace ELearning.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChapterMaterial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChapterId")
+                        .HasColumnType("integer")
+                        .HasColumnName("chapter_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chapter_materials");
+
+                    b.HasIndex("ChapterId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chapter_materials_chapter_id");
+
+                    b.ToTable("chapter_materials", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("FromUser")
+                        .HasColumnType("boolean")
+                        .HasColumnName("from_user");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("ThreadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("thread_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_messages");
+
+                    b.HasIndex("ThreadId", "CreatedAt")
+                        .HasDatabaseName("ix_chat_messages_thread_id_created_at");
+
+                    b.ToTable("chat_messages", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChatThread", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ChapterId")
+                        .HasColumnType("integer")
+                        .HasColumnName("chapter_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("ExamAnswerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_answer_id");
+
+                    b.Property<int?>("HomeworkAnswerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("homework_answer_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_threads");
+
+                    b.HasIndex("ChapterId")
+                        .HasDatabaseName("ix_chat_threads_chapter_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_chat_threads_user_id_created_at");
+
+                    b.ToTable("chat_threads", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chat_threads_kind", "kind BETWEEN 1 AND 3");
+                        });
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Exam", b =>
                 {
                     b.Property<int>("Id")
@@ -394,6 +538,16 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AiPoints")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("ai_points");
+
+                    b.Property<string>("AiReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("ai_reason");
 
                     b.Property<int>("AttemptId")
                         .HasColumnType("integer")
@@ -753,6 +907,16 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AiPoints")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("ai_points");
+
+                    b.Property<string>("AiReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("ai_reason");
 
                     b.Property<decimal?>("AwardedPoints")
                         .HasPrecision(6, 2)
@@ -1559,6 +1723,10 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
+                    b.Property<int>("ChatDailyLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("chat_daily_limit");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2060,6 +2228,41 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChapterMaterial", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.Chapter", "Chapter")
+                        .WithMany()
+                        .HasForeignKey("ChapterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_chapter_materials_chapters_chapter_id");
+
+                    b.Navigation("Chapter");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChatMessage", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.ChatThread", "Thread")
+                        .WithMany("Messages")
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_chat_messages_chat_threads_thread_id");
+
+                    b.Navigation("Thread");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChatThread", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.Chapter", "Chapter")
+                        .WithMany()
+                        .HasForeignKey("ChapterId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_chat_threads_chapters_chapter_id");
+
+                    b.Navigation("Chapter");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Exam", b =>
                 {
                     b.HasOne("ELearning.Core.Entities.Exams.ExamPaper", "Paper")
@@ -2529,6 +2732,11 @@ namespace ELearning.Infrastructure.Data.Migrations
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Chapter", b =>
                 {
                     b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ChatThread", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("ELearning.Core.Entities.Exams.Exam", b =>

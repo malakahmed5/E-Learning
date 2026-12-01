@@ -210,6 +210,26 @@ namespace ELearning.API.Extensions
             services.AddScoped<IExamService, ELearning.Services.Exams.ExamService>();
             services.AddScoped<IMyExamService, ELearning.Services.Exams.MyExamService>();
 
+            // Module 6: AI packages and their use.
+            services.AddScoped<ELearning.Services.Ai.AiQuotaService>();
+            services.AddScoped<IAiQuotaService>(provider => provider.GetRequiredService<ELearning.Services.Ai.AiQuotaService>());
+            services.AddScoped<IAiTeachingService, ELearning.Services.Ai.AiTeachingService>();
+            services.AddScoped<IChatService, ELearning.Services.Ai.ChatService>();
+            var aiSection = configuration.GetSection("Ai");
+            services.Configure<ELearning.Services.Ai.AiOptions>(aiSection);
+            var aiOptions = aiSection.Get<ELearning.Services.Ai.AiOptions>() ?? new ELearning.Services.Ai.AiOptions();
+            if (string.Equals(aiOptions.Provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(aiOptions.ApiKey))
+                    throw new InvalidOperationException("Ai:Provider is OpenAI but Ai:ApiKey is missing.");
+                services.AddHttpClient<ELearning.Services.Ai.IAiProvider, ELearning.Services.Ai.OpenAiProvider>(client => client.Timeout = TimeSpan.FromSeconds(aiOptions.TimeoutSeconds));
+            }
+            else
+            {
+                // No key yet (docs/13: A1): a fake AI with fixed answers, so everything can be tried without cost.
+                services.AddSingleton<ELearning.Services.Ai.IAiProvider, ELearning.Services.Ai.FakeAiProvider>();
+            }
+
             // Subscription codes.
             services.AddScoped<CodeRedeemer>();
             services.AddScoped<CodeAdminService>();

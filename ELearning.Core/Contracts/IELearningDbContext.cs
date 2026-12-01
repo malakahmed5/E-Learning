@@ -53,6 +53,9 @@ namespace ELearning.Core.Contracts
 
         DbSet<Exam> Exams { get; }
         DbSet<ExamPaper> ExamPapers { get; }
+        DbSet<ChapterMaterial> ChapterMaterials { get; }
+        DbSet<ChatThread> ChatThreads { get; }
+        DbSet<ChatMessage> ChatMessages { get; }
         DbSet<ExamQuestion> ExamQuestions { get; }
         DbSet<ExamRule> ExamRules { get; }
         DbSet<ExamGroup> ExamGroups { get; }

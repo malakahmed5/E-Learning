@@ -63,6 +63,8 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
         {
             builder.Property(a => a.Text).HasMaxLength(4000);
             builder.Property(a => a.AwardedPoints).HasPrecision(6, 2);
+            builder.Property(a => a.AiPoints).HasPrecision(6, 2);
+            builder.Property(a => a.AiReason).HasMaxLength(2000);
             builder.HasOne(a => a.Submission).WithMany(s => s.Answers).HasForeignKey(a => a.SubmissionId).OnDelete(DeleteBehavior.Cascade);
             builder.HasOne(a => a.Question).WithMany().HasForeignKey(a => a.QuestionId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(a => a.Photo).WithMany().HasForeignKey(a => a.PhotoId).OnDelete(DeleteBehavior.SetNull);

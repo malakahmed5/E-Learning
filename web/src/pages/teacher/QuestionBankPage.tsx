@@ -8,6 +8,7 @@ import { CheckboxField, Pagination, useLoad } from "../../components/shared";
 import { Alert, Button, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/ar";
+import { ChapterMaterialBar, GenerateQuestionsDialog } from "./aiTools";
 import { ImportQuestionsDialog } from "./importDialog";
 import { QuestionDialog } from "./questionDialog";
 import { GRADE_LEVELS, teacherNavItems } from "./teacherNav";
@@ -31,6 +32,7 @@ export function QuestionBankPage() {
 
   const [editing, setEditing] = useState<Question | "new" | null>(null);
   const [importing, setImporting] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
@@ -87,6 +89,9 @@ export function QuestionBankPage() {
         subtitle={t("bank.subtitle")}
         action={
           <div className="row-actions">
+            <Button variant="secondary" onClick={() => setGenerating(true)} disabled={activeChapters.length === 0}>
+              ✨ {t("aiGen.button")}
+            </Button>
             <Button variant="secondary" onClick={() => setImporting(true)} disabled={activeChapters.length === 0}>
               {t("import.button")}
             </Button>
@@ -134,6 +139,7 @@ export function QuestionBankPage() {
         />
 
         <section className="card bank-questions">
+          {chapterId !== null && activeChapters.some((c) => c.id === chapterId) && <ChapterMaterialBar chapter={activeChapters.find((c) => c.id === chapterId)!} />}
           <div className="toolbar">
             <input className="input" type="search" aria-label={t("common.search")} placeholder={t("bank.searchPlaceholder")} value={searchText} onChange={(event) => setSearchText(event.target.value)} />
             <select
@@ -204,6 +210,19 @@ export function QuestionBankPage() {
         />
       )}
 
+      {generating && (
+        <GenerateQuestionsDialog
+          chapters={activeChapters}
+          defaultChapterId={chapterId}
+          defaultTopicId={topicId}
+          onClose={() => setGenerating(false)}
+          onSaved={(count) => {
+            setGenerating(false);
+            setToast(t("import.done", { count: String(count) }));
+            reloadAll();
+          }}
+        />
+      )}
       {importing && (
         <ImportQuestionsDialog
           chapters={activeChapters}
