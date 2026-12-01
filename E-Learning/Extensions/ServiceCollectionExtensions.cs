@@ -215,6 +215,10 @@ namespace ELearning.API.Extensions
             services.AddScoped<IAiQuotaService>(provider => provider.GetRequiredService<ELearning.Services.Ai.AiQuotaService>());
             services.AddScoped<IAiTeachingService, ELearning.Services.Ai.AiTeachingService>();
             services.AddScoped<IChatService, ELearning.Services.Ai.ChatService>();
+
+            // Module 7: points, leaderboards, analytics.
+            services.AddScoped<IPointsService, ELearning.Services.Points.PointsService>();
+            services.AddScoped<IAnalyticsService, ELearning.Services.Points.AnalyticsService>();
             var aiSection = configuration.GetSection("Ai");
             services.Configure<ELearning.Services.Ai.AiOptions>(aiSection);
             var aiOptions = aiSection.Get<ELearning.Services.Ai.AiOptions>() ?? new ELearning.Services.Ai.AiOptions();

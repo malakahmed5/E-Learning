@@ -600,6 +600,49 @@ export interface AiTeacher {
   current: AiPeriod | null;
 }
 
+// ---------- Module 7: points, leaderboards, analytics ----------
+
+export interface PointsSettings {
+  attendancePoints: number;
+  homeworkOnTimePoints: number;
+  homeworkMarkPoints: number;
+  examMarkPoints: number;
+  followUpAbsencesInARow: number;
+  followUpMissedHomeworks: number;
+  followUpGradePercent: number;
+}
+
+export interface LeaderEntry {
+  rank: number;
+  studentId: number;
+  studentName: string;
+  groupName: string;
+  points: number;
+}
+
+export interface Leaderboard {
+  period: "Month" | "Term";
+  from: string;
+  to: string;
+  gradeLevel: number;
+  top: LeaderEntry[];
+  groups: { groupId: number; groupName: string; top: LeaderEntry[] }[];
+  me: { rank: number; of: number; points: number; groupRank: number; groupOf: number } | null;
+}
+
+export interface Analytics {
+  month: string;
+  paymentMode: "PerMonth" | "PerLesson" | null;
+  attendance: { groupId: number; groupName: string; lessons: number; present: number; late: number; absent: number; madeUp: number; rate: number }[];
+  mostAbsent: { studentId: number; studentName: string; groupName: string; count: number }[];
+  money: { groupId: number; groupName: string; students: number; paid: number; unpaid: number }[];
+  unpaid: { studentId: number; studentName: string; groupName: string; count: number }[];
+  grades: { groupId: number; groupName: string; homeworkAverage: number | null; examAverage: number | null }[];
+  weakQuestions: { questionId: number; text: string; chapterName: string | null; topicName: string | null; answers: number; rate: number }[];
+  weakTopics: { name: string; answers: number; rate: number }[];
+  followUp: { studentId: number; studentName: string; groupName: string; absencesInARow: number; missedHomeworks: number; gradesDropped: boolean }[];
+}
+
 // Module 6 (A11–A15): the chatbot.
 export type ChatKind = "Lesson" | "Mistake" | "TeacherHelper";
 

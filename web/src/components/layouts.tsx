@@ -146,6 +146,17 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
+  analytics: (
+    <>
+      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+      <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" />
+    </>
+  ),
   dot: <circle cx="12" cy="12" r="3" />,
 };
 
@@ -169,6 +180,8 @@ function navIconKey(to: string): string {
     "/homework": "homework",
     "/exams": "exams",
     "/ai": "ai",
+    "/analytics": "analytics",
+    "/leaderboard": "trophy",
     "/ai/chat": "chat",
     "/admin/ai": "ai",
   };

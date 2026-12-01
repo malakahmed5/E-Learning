@@ -127,6 +127,21 @@ namespace ELearning.Services.Abstraction
         Task<Result<ELearning.Shared.DTOs.Ai.ChatSettingsDto>> SetSettingsAsync(ELearning.Shared.DTOs.Ai.ChatSettingsDto request);
     }
 
+    // Module 7 (docs/14): points and leaderboards.
+    public interface IPointsService
+    {
+        Task<ELearning.Shared.DTOs.Points.PointsSettingsDto> GetSettingsAsync();
+        Task<ELearning.Shared.DTOs.Points.PointsSettingsDto> SetSettingsAsync(ELearning.Shared.DTOs.Points.PointsSettingsDto request);
+        Task<Result<ELearning.Shared.DTOs.Points.LeaderboardDto>> LeaderboardAsync(int gradeLevel, bool term);
+        Task<Result<ELearning.Shared.DTOs.Points.LeaderboardDto>> MyLeaderboardAsync(bool term);
+    }
+
+    // Module 7 (docs/14: P8, P9): the teacher's analytics. Teacher only.
+    public interface IAnalyticsService
+    {
+        Task<ELearning.Shared.DTOs.Points.AnalyticsDto> GetAsync(DateOnly? month);
+    }
+
     // Module 5, phase 3: online exams, student side.
     public interface IMyExamService
     {

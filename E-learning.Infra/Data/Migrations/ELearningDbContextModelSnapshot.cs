@@ -1723,6 +1723,10 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id");
 
+                    b.Property<int>("AttendancePoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("attendance_points");
+
                     b.Property<int>("ChatDailyLimit")
                         .HasColumnType("integer")
                         .HasColumnName("chat_daily_limit");
@@ -1730,6 +1734,30 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<int>("ExamMarkPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_mark_points");
+
+                    b.Property<int>("FollowUpAbsencesInARow")
+                        .HasColumnType("integer")
+                        .HasColumnName("follow_up_absences_in_a_row");
+
+                    b.Property<int>("FollowUpGradePercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("follow_up_grade_percent");
+
+                    b.Property<int>("FollowUpMissedHomeworks")
+                        .HasColumnType("integer")
+                        .HasColumnName("follow_up_missed_homeworks");
+
+                    b.Property<int>("HomeworkMarkPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("homework_mark_points");
+
+                    b.Property<int>("HomeworkOnTimePoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("homework_on_time_points");
 
                     b.Property<int?>("PaymentMode")
                         .HasColumnType("integer")

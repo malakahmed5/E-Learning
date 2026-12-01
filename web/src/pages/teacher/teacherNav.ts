@@ -24,6 +24,7 @@ export function teacherNavItems(role: Role, permissions: Permission[] | null = n
   const member = { role, permissions };
 
   const items: NavItem[] = [{ to: "/", label: "teacher.nav.home" }];
+  if (role === "Teacher") items.push({ to: "/analytics", label: "teacher.nav.analytics" });
   if (can(member, "Attendance", "Payments", "ExtraColumns")) items.push({ to: "/board", label: "teacher.nav.board" });
   if (can(member, "Students")) {
     items.push({ to: "/students", label: "teacher.nav.students" });
@@ -42,6 +43,7 @@ export function teacherNavItems(role: Role, permissions: Permission[] | null = n
     items.push({ to: "/ai/chat", label: "teacher.nav.aiChat" });
   }
   if (can(member, "Codes")) items.push({ to: "/codes", label: "teacher.nav.codes" });
+  items.push({ to: "/leaderboard", label: "teacher.nav.leaderboard" });
 
   if (role === "Teacher") {
     items.push({ to: "/my-page", label: "teacher.nav.myPage" });

@@ -88,7 +88,13 @@ function ChatLimitCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.getChatSettings().then((settings) => setLimit(String(settings.dailyLimit))).catch((problem) => setError(errorMessage(problem)));
+    // A late answer (React runs effects twice while developing, or a slow network) must not put the saved
+    // value back over what the teacher already typed: answers of a finished effect are ignored.
+    let active = true;
+    api.getChatSettings().then((settings) => active && setLimit(String(settings.dailyLimit))).catch((problem) => active && setError(errorMessage(problem)));
+    return () => {
+      active = false;
+    };
   }, [errorMessage]);
 
   async function save() {

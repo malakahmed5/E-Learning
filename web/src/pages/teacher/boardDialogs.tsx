@@ -164,10 +164,15 @@ export function MakeUpDialog({ groupId, lessonDates, today, onClose, onAdded }: 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // An older search that answers late must not replace the results of the newer one.
+    let active = true;
     const timer = window.setTimeout(() => {
-      api.listMakeUpCandidates(groupId, search.trim()).then(setCandidates).catch(() => setCandidates([]));
+      api.listMakeUpCandidates(groupId, search.trim()).then((found) => active && setCandidates(found)).catch(() => active && setCandidates([]));
     }, 300);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [groupId, search]);
 
   const label = (value: string) =>

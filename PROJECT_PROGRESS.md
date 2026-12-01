@@ -34,7 +34,7 @@ Last updated: 2026-11-30
 | 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
 | 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | DONE (AI parts are Module 6, WhatsApp parts Module 8): decisions in docs/12; question bank and Word/Excel import, homework, quiz and lock, board, online exams, PDF exams, grading, approval, honour board |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | DONE with the fake AI (works for real once the OpenAI key is set): decisions in docs/13; packages, chapter booklet, question generation, grade suggestions, chatbot for students and teachers |
-| 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
+| 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | DONE: decisions in docs/14; points from attendance, on-time homework and marks; top 10 of the year + top 3 per group (month and term); analytics; follow-up list |
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
 | 9 | Recorded videos with watermark, live classes (needs video/live provider) | 2, 3 | NOT STARTED |
 | 10 | Online payment (needs Paymob account) | 3 | NOT STARTED |
@@ -249,6 +249,16 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 7 (2026-12-01): points, leaderboards, analytics — IMPLEMENTED
+
+- Decisions: docs/14.
+- Points are computed, not stored (`PointsRules`, `PointsService`): attendance (present, late, made up) × value; approved homework of lessons in the period = on-time points (handed in before the deadline or the student's extension) + mark points × percentage; best approved attempt of each exam that started in the period = mark points × percentage. Values per teacher (`teacher_settings`, migration `PointsSettings` with the defaults 1 / 2 / 3 / 10 and follow-up lines 2 / 2 / 50% for existing teachers).
+- `GET /api/points/leaderboard?gradeLevel&period=month|term` (staff), `GET /api/my/points?period` (student: own year, own place in the year and in the group), `GET|PUT /api/points/settings` (PUT teacher only). Month = Egypt calendar month; term = the owner's current academic term (else since 1 September). Hidden students are left out of the lists but see their own place; equal points share a place.
+- `GET /api/analytics?month=yyyy-MM` (teacher only): attendance per group and rate, most absent, money (per month: paid rows; per lesson: attended lessons without a payment tick), homework and exam averages per group, the 5 weakest questions and topics (3+ graded answers), and the follow-up list (absences in a row from the latest lessons, missed homework of the month without an open extension, grades dropped).
+- Website: "المتصدرين" (staff) and the student's page from the home card; "الإحصائيات" (teacher) with the point values and follow-up lines.
+- Tests: unit 182 (+8), integration 276 (+3, `PointsTests`), frontend 43, browser 01–12 + screenshots all passing (`web/e2e/12-points.spec.ts`, 2 new).
+- Fixed on the way (found by the browser tests): the AI page's chat limit, the point values, opening a chat conversation and the make-up search could take an old server answer over what the teacher had just typed (React runs effects twice while developing; a slow network does the same). Late answers are now ignored. The browser test run also waits up to 30 s for a database connection (it opens a new one per query).
+
 ## Module 6, phase 1 (2026-12-01): AI packages, booklet, question writing, grade suggestions — IMPLEMENTED
 
 - Decisions: docs/13 (OpenAI; monthly packages set by the owner, bought through Paymob later, turned on by the owner until then; used-up = wait for next month; assistants use the teacher's package and the teacher sees who used how much; questions from the booklet or the curriculum; grades are suggestions only).

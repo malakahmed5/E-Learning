@@ -28,8 +28,8 @@ $prefix = "ele2e_" + ([guid]::NewGuid().ToString("N").Substring(0, 8)) + "_"
 
 # ----- Settings for the temporary API (environment variables override the settings files) -----
 $env:ASPNETCORE_ENVIRONMENT = "E2E"
-$env:ConnectionStrings__HubConnection = "$serverConnectionString;Database=${prefix}hub;Pooling=false"
-$env:Tenancy__ServerConnectionString = "$serverConnectionString;Pooling=false"
+$env:ConnectionStrings__HubConnection = "$serverConnectionString;Database=${prefix}hub;Pooling=false;Timeout=30"
+$env:Tenancy__ServerConnectionString = "$serverConnectionString;Pooling=false;Timeout=30"
 $env:Tenancy__DatabasePrefix = "${prefix}t_"
 $env:JWTOptions__SecretKey = "e2e-test-signing-key-long-enough-0123456789abcdef"
 $env:JWTOptions__Issuer = "elearning-e2e"
@@ -136,6 +136,7 @@ try {
             @{ File = "10-import-and-pdf.spec.ts"; Grep = "paper next to the results" },
             @{ File = "11-ai.spec.ts"; Grep = "owner makes a package|uploads a booklet|suggests a grade" },
             @{ File = "11-ai.spec.ts"; Grep = "daily chatbot limit|until the daily limit" },
+            @{ File = "12-points.spec.ts"; Grep = "leaderboard, the analytics|own place" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

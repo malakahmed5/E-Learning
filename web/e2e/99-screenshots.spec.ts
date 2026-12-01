@@ -111,6 +111,8 @@ test("teacher pages", async ({ browser }) => {
     ["الامتحانات", "44-exams"],
     ["الذكاء الاصطناعي", "49-teacher-ai"],
     ["المساعد الذكي", "52-teacher-chat"],
+    ["المتصدرين", "53-leaderboard"],
+    ["الإحصائيات", "54-analytics"],
     ["صفحتي", "31-teacher-my-page"],
     ["المساعدون", "32-teacher-assistants"],
   ] as const) {
@@ -199,6 +201,10 @@ test("assistant and student pages", async ({ browser }) => {
   await student.getByRole("link", { name: "افتح المساعد" }).click();
   await expect(student.getByRole("heading", { name: "اسأل المساعد الذكي" })).toBeVisible();
   await shot(student, "51-student-chat");
+  await student.goBack();
+  await student.getByRole("link", { name: "افتح المتصدرين" }).click();
+  await expect(student.getByRole("heading", { name: "المتصدرين" })).toBeVisible();
+  await shot(student, "55-student-points");
   await student.goBack();
 
   // The same student on a second device: locked.

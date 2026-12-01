@@ -10,6 +10,9 @@ import type {
   ChapterMaterial,
   ChatHome,
   ChatThread,
+  Analytics,
+  Leaderboard,
+  PointsSettings,
   StartChatInput,
   AttemptReview,
   Exam,
@@ -741,6 +744,28 @@ export function chapterMaterialUrl(chapterId: number) {
 
 export function deleteChapterMaterial(chapterId: number) {
   return apiRequest<void>(`/api/ai/chapters/${chapterId}/material`, { method: "DELETE" });
+}
+
+// ---------- Module 7: points, leaderboards, analytics ----------
+
+export function getLeaderboard(gradeLevel: number, term: boolean) {
+  return apiRequest<Leaderboard>(`/api/points/leaderboard${toQuery({ gradeLevel, period: term ? "term" : "month" })}`);
+}
+
+export function getMyPoints(term: boolean) {
+  return apiRequest<Leaderboard>(`/api/my/points${toQuery({ period: term ? "term" : "month" })}`);
+}
+
+export function getPointsSettings() {
+  return apiRequest<PointsSettings>("/api/points/settings");
+}
+
+export function setPointsSettings(settings: PointsSettings) {
+  return apiRequest<PointsSettings>("/api/points/settings", { method: "PUT", body: settings });
+}
+
+export function getAnalytics(month: string) {
+  return apiRequest<Analytics>(`/api/analytics${toQuery({ month })}`);
 }
 
 // Module 6: the chatbot. Students use /api/my/chat, staff /api/ai/chat.

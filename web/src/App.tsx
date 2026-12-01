@@ -40,6 +40,8 @@ const HomeworkSubmissionsPage = lazy(() => import("./pages/teacher/HomeworkSubmi
 const ExamsPage = lazy(() => import("./pages/teacher/ExamsPage").then((module) => ({ default: module.ExamsPage })));
 const ExamResultsPage = lazy(() => import("./pages/teacher/ExamResultsPage").then((module) => ({ default: module.ExamResultsPage })));
 const TakeExamPage = lazy(() => import("./pages/student/TakeExamPage").then((module) => ({ default: module.TakeExamPage })));
+const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then((module) => ({ default: module.LeaderboardPage })));
+const AnalyticsPage = lazy(() => import("./pages/teacher/AnalyticsPage").then((module) => ({ default: module.AnalyticsPage })));
 const ChatPage = lazy(() => import("./pages/ChatPage").then((module) => ({ default: module.ChatPage })));
 const SolveHomeworkPage = lazy(() => import("./pages/student/SolveHomeworkPage").then((module) => ({ default: module.SolveHomeworkPage })));
 
@@ -79,6 +81,9 @@ function AppRoutes() {
       <Route path="/admin/ai" element={<RequireAdmin><AiPlansPage /></RequireAdmin>} />
       <Route path="/ai" element={<RequireRole roles={["Teacher", "Assistant"]}><AiPage /></RequireRole>} />
       <Route path="/ai/chat" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><ChatPage /></Suspense></RequireRole>} />
+      <Route path="/leaderboard" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><LeaderboardPage /></Suspense></RequireRole>} />
+      <Route path="/my/points" element={<RequireRole roles={["Student"]}><Suspense fallback={<LoadingScreen />}><LeaderboardPage /></Suspense></RequireRole>} />
+      <Route path="/analytics" element={<RequireRole roles={["Teacher"]}><Suspense fallback={<LoadingScreen />}><AnalyticsPage /></Suspense></RequireRole>} />
       <Route path="/my/chat" element={<RequireRole roles={["Student"]}><Suspense fallback={<LoadingScreen />}><ChatPage /></Suspense></RequireRole>} />
       <Route path="/admin/codes" element={<RequireAdmin><CodesPage /></RequireAdmin>} />
 

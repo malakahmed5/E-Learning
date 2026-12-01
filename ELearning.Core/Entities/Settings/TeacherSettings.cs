@@ -22,5 +22,26 @@ namespace ELearning.Core.Entities.Settings
         public int ChatDailyLimit { get; set; } = DefaultChatDailyLimit;
 
         public const int DefaultChatDailyLimit = 20;
+
+        // Module 7 (docs/14: P2, P3): point values, set by each teacher.
+        public int AttendancePoints { get; set; } = DefaultAttendancePoints;
+        public int HomeworkOnTimePoints { get; set; } = DefaultHomeworkOnTimePoints;
+        // Up to this many points by the homework's mark (80% = 0.8 × this).
+        public int HomeworkMarkPoints { get; set; } = DefaultHomeworkMarkPoints;
+        // Up to this many points by the exam's mark.
+        public int ExamMarkPoints { get; set; } = DefaultExamMarkPoints;
+
+        // Module 7 (P9): when a student "needs follow-up".
+        public int FollowUpAbsencesInARow { get; set; } = DefaultFollowUpAbsencesInARow;
+        public int FollowUpMissedHomeworks { get; set; } = DefaultFollowUpMissedHomeworks;
+        public int FollowUpGradePercent { get; set; } = DefaultFollowUpGradePercent;
+
+        public const int DefaultAttendancePoints = 1;
+        public const int DefaultHomeworkOnTimePoints = 2;
+        public const int DefaultHomeworkMarkPoints = 3;
+        public const int DefaultExamMarkPoints = 10;
+        public const int DefaultFollowUpAbsencesInARow = 2;
+        public const int DefaultFollowUpMissedHomeworks = 2;
+        public const int DefaultFollowUpGradePercent = 50;
     }
 }

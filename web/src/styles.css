@@ -3066,3 +3066,137 @@ html[dir="rtl"] .board-table .board-name {
 .ask-why {
   margin-top: 6px;
 }
+
+/* ---------- Module 7: leaderboard and analytics ---------- */
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.segmented button {
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.segmented button.is-active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.my-place-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 1.05rem;
+}
+
+.leader-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.leader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.leader-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  font-weight: 700;
+}
+
+.leader-1 .leader-rank { background: #f5c542; color: #3a2a00; }
+.leader-2 .leader-rank { background: #c9ced8; color: #1d2230; }
+.leader-3 .leader-rank { background: #d9a273; color: #3a1f08; }
+
+.leader-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.leader-points {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.leader-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.leader-group h3 {
+  margin: 0 0 8px;
+}
+
+.plain-list {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.weak-list {
+  padding-inline-start: 18px;
+}
+
+.reason-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rate-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rate-track {
+  display: inline-block;
+  width: 80px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.rate-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.rate-fill.is-low {
+  background: var(--color-danger-fill);
+}
+
+.rate-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

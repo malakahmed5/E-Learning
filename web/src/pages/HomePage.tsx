@@ -91,6 +91,15 @@ export function HomePage() {
       {membership.role === "Student" && <MyHomeworkList />}
       {membership.role === "Student" && <MyExamsList />}
       {membership.role === "Student" && (
+        <section className="card chat-card" aria-labelledby="points-card-title">
+          <h2 id="points-card-title">{t("points.cardTitle")}</h2>
+          <p className="muted">{t("points.cardBody")}</p>
+          <Link className="btn btn-secondary" to="/my/points">
+            {t("points.open")}
+          </Link>
+        </section>
+      )}
+      {membership.role === "Student" && (
         <section className="card chat-card" aria-labelledby="chat-card-title">
           <h2 id="chat-card-title">{t("chat.studentTitle")}</h2>
           <p className="muted">{t("chat.cardBody")}</p>

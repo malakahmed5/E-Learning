@@ -34,7 +34,11 @@ export function ChatPage() {
       return;
     }
     setError(null);
-    (isStudent ? api.getMyChatThread(threadId) : api.getStaffChatThread(threadId)).then(setThread).catch((problem) => setError(errorMessage(problem)));
+    let active = true;
+    (isStudent ? api.getMyChatThread(threadId) : api.getStaffChatThread(threadId)).then((loaded) => active && setThread(loaded)).catch((problem) => active && setError(errorMessage(problem)));
+    return () => {
+      active = false;
+    };
   }, [threadId, isStudent, errorMessage]);
 
   useEffect(() => {
