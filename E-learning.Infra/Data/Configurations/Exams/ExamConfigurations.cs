@@ -10,6 +10,7 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
         {
             builder.Property(e => e.Title).HasMaxLength(150).IsRequired();
             builder.HasIndex(e => e.StartsAt);
+            builder.HasOne(e => e.Paper).WithMany().HasForeignKey(e => e.PaperId).OnDelete(DeleteBehavior.SetNull);
             builder.ToTable(t =>
             {
                 t.HasCheckConstraint("ck_exams_grade_level", "grade_level BETWEEN 1 AND 6");
@@ -18,6 +19,15 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
                 t.HasCheckConstraint("ck_exams_duration", "duration_minutes BETWEEN 1 AND 600");
                 t.HasCheckConstraint("ck_exams_attempts", "max_attempts BETWEEN 1 AND 10");
             });
+        }
+    }
+
+    public class ExamPaperConfiguration : IEntityTypeConfiguration<ExamPaper>
+    {
+        public void Configure(EntityTypeBuilder<ExamPaper> builder)
+        {
+            builder.Property(p => p.FileName).HasMaxLength(200).IsRequired();
+            builder.Property(p => p.Data).IsRequired();
         }
     }
 

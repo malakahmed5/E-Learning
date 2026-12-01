@@ -272,6 +272,21 @@ namespace ELearning.Services.Exams
             return await new QuestionBankService(_database).GetImageAsync(imageId);
         }
 
+        // E2: the PDF of the student's own attempt.
+        public async Task<Result<ExamPaperFile>> GetPaperAsync(int attemptId)
+        {
+            var me = await FindMeAsync();
+            if (me.IsFailure)
+                return me.Errors[0];
+            var paper = await _database.ExamAttempts.AsNoTracking()
+                .Where(a => a.Id == attemptId && a.StudentId == me.Value.Id && a.Exam.Paper != null)
+                .Select(a => new ExamPaperFile { FileName = a.Exam.Paper!.FileName, Data = a.Exam.Paper.Data })
+                .FirstOrDefaultAsync();
+            if (paper is null)
+                return ExamErrors.PaperNotFound;
+            return paper;
+        }
+
         // E17: shown to the students of the exam once it has ended.
         public async Task<Result<List<HonourEntryDto>>> HonourBoardAsync(int examId)
         {
@@ -350,6 +365,7 @@ namespace ELearning.Services.Exams
                 ServerNow = now,
                 Score = approved ? attempt.Score : null,
                 MaxScore = attempt.MaxScore,
+                HasPaper = attempt.Exam.PaperId != null,
                 Questions = items.Select(q =>
                 {
                     // Choices in the order fixed for this student, each with its number in the bank.

@@ -51,6 +51,8 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
                 t.HasCheckConstraint("ck_questions_points", "points BETWEEN 1 AND 100");
                 // A true/false question always has its answer; other types never do.
                 t.HasCheckConstraint("ck_questions_true_false_answer", "(type = 2) = (correct_answer IS NOT NULL)");
+                // Bank questions always have a chapter; only answer-sheet boxes of a PDF exam have none.
+                t.HasCheckConstraint("ck_questions_chapter", "is_answer_sheet OR chapter_id IS NOT NULL");
             });
         }
     }

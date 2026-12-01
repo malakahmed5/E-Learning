@@ -32,7 +32,7 @@ Last updated: 2026-11-30
 | 2 | Teacher management: centers, groups, schedules, students, assistants, audit log | 1 | COMPLETE |
 | 3 | Subscription code generator and redemption: 30-day code and free-week code (owner request of 2026-11-22) | 1, 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
 | 4 | Monthly tracking board: attendance, cash payments, custom columns, filters | 2 | COMPLETE (all database and browser tests passed 2026-11-30) |
-| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | IN PROGRESS: decisions in docs/12; phases 1 (question bank), 2 (homework, quiz, lock, board) and 3a (online exams) built; 3b (Word/Excel import, PDF exam) next |
+| 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | DONE (AI parts are Module 6, WhatsApp parts Module 8): decisions in docs/12; question bank and Word/Excel import, homework, quiz and lock, board, online exams, PDF exams, grading, approval, honour board |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | NOT STARTED |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | NOT STARTED |
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
@@ -249,6 +249,16 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 5, phase 3b (2026-12-01): import from Word / Excel, PDF exams — IMPLEMENTED
+
+- Import (E2): `GET /api/questions/import/template?format=xlsx|docx`, `POST /api/questions/import/preview` (file + chapter + default difficulty and marks → every question with its problem codes, nothing saved), `POST /api/questions/import` (the kept questions, all or nothing). Reads .xlsx, .docx, .csv (UTF-8 or Arabic Windows-1256, comma / semicolon / tab) and .txt with no extra library (`QuestionImport.cs`: zip + XML, no DTDs). Word format: numbered questions, lettered choices (أ) ب) or a) b), or Word's own list), `الإجابة:` or a * before the right choice, optional `الصعوبة:` `الدرجة:` `النوع:` `الموضوع:` `الإجابة النموذجية:`. Arabic letters and digits are normalised (أ/ا, ٢/2). Limits: 5 MB, 300 questions.
+- PDF exam (E2): `POST /api/exams/papers` (real PDF only, read from the bytes, 20 MB), then the exam is created with `paperId` + `answerSheet` (type, number of choices and the right one, true/false answer, model answer, marks). The sheet becomes hidden questions (`IsAnswerSheet`, no chapter, "سؤال 1"... with choices أ ب ج د) so timing, saving, auto-grading, staff grading, approval and the honour board work unchanged; never shuffled; never shown in the bank or usable in homework/other exams; deleted with the exam. Staff `GET /api/exams/{id}/paper`; student `GET /api/my/exams/attempts/{id}/paper` (own attempt only).
+- Migration `ExamPapersAndImport`: `exam_papers`, `exams.paper_id`, `questions.is_answer_sheet`, `questions.chapter_id` nullable with check "answer sheet or chapter".
+- Website: "استيراد من Word أو Excel" in the bank (templates, preview with problems per question, untick, save); "امتحان PDF" in the new exam dialog (upload, number of questions, type/right answer/marks per row); the student's exam page shows the PDF with pdf.js (legacy build, loaded only for PDF exams, works on phones that cannot show a PDF in a frame) above the answer sheet; the results page can show the paper.
+- Tests: unit 168 (+21), integration 256 (+7, `ImportAndPaperTests.cs`), frontend 43, browser 01–10 + screenshots all passing (`web/e2e/10-import-and-pdf.spec.ts`, 4 new).
+- Test helper fix: the shared admin login now logs in again before its 30-minute token runs out (the full run passed 30 minutes and the owner tests at the end failed with 401).
+- Note: vitest must be started from a path with a capital drive letter (PowerShell `C:\...`); from Git Bash (`/c/...`) it loads itself twice and finds no tests.
+
 ## Module 5, phase 3a (2026-11-30): online exams — IMPLEMENTED
 
 - Teacher database migration `Exams`: exams, exam_questions (fixed list), exam_rules (chapter/topic + difficulty + count + marks each), exam_groups, exam_attempts (unique per exam, student and attempt number), exam_attempt_questions (the student's own order and choice order, the answer and its grade), exam_page_events.

@@ -5,6 +5,7 @@ import type { AnswerInput, ExamSession, ExamSessionQuestion } from "../../api/ty
 import { useAuth } from "../../auth/AuthContext";
 import { AppLayout, PageHeader } from "../../components/layouts";
 import { AuthImage, MathText } from "../../components/MathText";
+import { PdfViewer } from "../../components/PdfViewer";
 import { useLoad } from "../../components/shared";
 import { Alert, Button, ConfirmDialog, ErrorState, SkeletonRows } from "../../components/ui";
 import { useI18n } from "../../i18n";
@@ -29,6 +30,7 @@ export function TakeExamPage() {
   const { session } = useAuth();
   const attemptId = Number(useParams().attemptId);
   const loaded = useLoad(useCallback(() => api.getMyAttempt(attemptId), [attemptId]));
+  const loadPaper = useCallback(() => api.myExamPaperUrl(attemptId), [attemptId]);
   const [exam, setExam] = useState<ExamSession | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [pending, setPending] = useState(0);
@@ -170,13 +172,17 @@ export function TakeExamPage() {
             )}
           </section>
 
-          <ol className="question-list solve-list">
+          {exam.hasPaper && <PdfViewer load={loadPaper} title={t("paper.title")} />}
+          {exam.hasPaper && <h2 className="sheet-title">{t("paper.sheetTitle")}</h2>}
+
+          <ol className={exam.hasPaper ? "question-list solve-list sheet-answers" : "question-list solve-list"}>
             {exam.questions.map((question, index) => (
               <ExamItem
                 key={question.questionId}
                 attemptId={attemptId}
                 number={index + 1}
                 question={question}
+                onPaper={exam.hasPaper}
                 canAnswer={exam.canAnswer}
                 approved={approved}
                 saving={pending > 0}
@@ -208,10 +214,12 @@ export function TakeExamPage() {
   );
 }
 
-function ExamItem({ attemptId, number, question, canAnswer, approved, saving, onSave, onError }: {
+function ExamItem({ attemptId, number, question, onPaper, canAnswer, approved, saving, onSave, onError }: {
   attemptId: number;
   number: number;
   question: ExamSessionQuestion;
+  // A PDF exam: the question is in the file, the card is only its answer box.
+  onPaper: boolean;
   canAnswer: boolean;
   approved: boolean;
   saving: boolean;
@@ -254,9 +262,11 @@ function ExamItem({ attemptId, number, question, canAnswer, approved, saving, on
           </span>
         )}
       </div>
-      <p className="question-text">
-        <MathText text={question.text} />
-      </p>
+      {!onPaper && (
+        <p className="question-text">
+          <MathText text={question.text} />
+        </p>
+      )}
       {question.imageId !== null && <AuthImage path={`/api/my/exams/attempts/${attemptId}/images/${question.imageId}`} alt={t("bank.picture")} />}
 
       {question.type === "MultipleChoice" && (

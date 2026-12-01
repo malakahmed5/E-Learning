@@ -53,8 +53,9 @@ namespace ELearning.Core.Entities.Exams
     {
         public GradeLevel GradeLevel { get; set; }
 
-        public int ChapterId { get; set; }
-        public Chapter Chapter { get; set; } = default!;
+        // Empty only for the answer sheet of a PDF exam (IsAnswerSheet): those are not bank questions.
+        public int? ChapterId { get; set; }
+        public Chapter? Chapter { get; set; }
 
         // Optional: a question can belong to the whole chapter.
         public int? TopicId { get; set; }
@@ -80,6 +81,9 @@ namespace ELearning.Core.Entities.Exams
         public int Points { get; set; } = 1;
 
         public bool IsArchived { get; set; }
+
+        // E2: one box of a PDF exam's answer sheet ("question 3: choose أ–د"). Never shown in the bank, never reused.
+        public bool IsAnswerSheet { get; set; }
 
         // Multiple choice only: 2 to 6 choices, exactly one right.
         public ICollection<QuestionChoice> Choices { get; set; } = [];

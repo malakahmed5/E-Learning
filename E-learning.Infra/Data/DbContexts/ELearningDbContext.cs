@@ -57,6 +57,7 @@ namespace ELearning.Infrastructure.Data.DbContexts
         public DbSet<QuizAttemptQuestion> QuizAttemptQuestions => Set<QuizAttemptQuestion>();
 
         public DbSet<Exam> Exams => Set<Exam>();
+        public DbSet<ExamPaper> ExamPapers => Set<ExamPaper>();
         public DbSet<ExamQuestion> ExamQuestions => Set<ExamQuestion>();
         public DbSet<ExamRule> ExamRules => Set<ExamRule>();
         public DbSet<ExamGroup> ExamGroups => Set<ExamGroup>();

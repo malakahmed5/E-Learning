@@ -131,6 +131,9 @@ try {
             @{ File = "09-exams.spec.ts"; Grep = "makes a timed exam" },
             @{ File = "09-exams.spec.ts"; Grep = "takes the exam" },
             @{ File = "09-exams.spec.ts"; Grep = "left-page record" },
+            @{ File = "10-import-and-pdf.spec.ts"; Grep = "imports questions|uploads an exam" },
+            @{ File = "10-import-and-pdf.spec.ts"; Grep = "reads the PDF" },
+            @{ File = "10-import-and-pdf.spec.ts"; Grep = "paper next to the results" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

@@ -21,6 +21,7 @@ import type {
   TargetSubmissions,
   Chapter,
   Difficulty,
+  ImportPreview,
   Question,
   QuestionInput,
   QuestionKind,
@@ -588,6 +589,24 @@ export function questionImageUrl(imageId: number) {
   return apiBlobUrl(`/api/questions/images/${imageId}`);
 }
 
+// E2: import from Word / Excel.
+export function questionImportTemplateUrl(format: "xlsx" | "docx") {
+  return apiBlobUrl(`/api/questions/import/template?format=${format}`);
+}
+
+export function previewQuestionImport(file: File, chapterId: number, difficulty: Difficulty, points: number) {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("chapterId", String(chapterId));
+  form.append("difficulty", difficulty);
+  form.append("points", String(points));
+  return apiUpload<ImportPreview>("/api/questions/import/preview", form, "POST");
+}
+
+export function importQuestions(questions: QuestionInput[]) {
+  return apiRequest<{ created: number }>("/api/questions/import", { method: "POST", body: { questions } });
+}
+
 // ---------- Module 5, phase 2: homework (staff) ----------
 
 export function listHomework(groupId: number | null) {
@@ -668,6 +687,20 @@ export function listExams(groupId: number | null) {
 
 export function createExam(input: ExamInput) {
   return apiRequest<Exam>("/api/exams", { method: "POST", body: input });
+}
+
+export function uploadExamPaper(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiUpload<{ id: number }>("/api/exams/papers", form, "POST");
+}
+
+export function examPaperUrl(examId: number) {
+  return apiBlobUrl(`/api/exams/${examId}/paper`);
+}
+
+export function myExamPaperUrl(attemptId: number) {
+  return apiBlobUrl(`/api/my/exams/attempts/${attemptId}/paper`);
 }
 
 export function deleteExam(examId: number) {

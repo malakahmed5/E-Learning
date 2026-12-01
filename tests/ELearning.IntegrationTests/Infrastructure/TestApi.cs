@@ -194,7 +194,10 @@ namespace ELearning.IntegrationTests.Infrastructure
             await AdminLock.WaitAsync();
             try
             {
-                _adminSession ??= await LoginStaffAsync(AdminLogin);
+                // The whole run takes longer than one access token lasts (30 minutes): log in again before it runs out.
+                var now = _fixture.Clock.GetUtcNow().UtcDateTime;
+                if (_adminSession is null || _adminSession.AccessTokenExpiresAt <= now.AddMinutes(5))
+                    _adminSession = await LoginStaffAsync(AdminLogin);
                 return _adminSession;
             }
             finally

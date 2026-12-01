@@ -4,6 +4,7 @@ import * as api from "../../api/endpoints";
 import type { AttemptReview } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { AppLayout, PageHeader } from "../../components/layouts";
+import { PdfViewer } from "../../components/PdfViewer";
 import { useLoad } from "../../components/shared";
 import { Alert, Button, Dialog, EmptyState, ErrorState, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
@@ -16,6 +17,8 @@ export function ExamResultsPage() {
   const { session } = useAuth();
   const examId = Number(useParams().examId);
   const [reviewing, setReviewing] = useState<number | null>(null);
+  const [showPaper, setShowPaper] = useState(false);
+  const loadPaper = useCallback(() => api.examPaperUrl(examId), [examId]);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
 
@@ -33,11 +36,19 @@ export function ExamResultsPage() {
         title={exam?.title ?? t("exams.results")}
         subtitle={exam ? t("exams.when", { from: formatDateTime(exam.startsAt), to: formatDateTime(exam.endsAt) }) : undefined}
         action={
-          <Link className="btn btn-secondary" to="/exams">
-            {t("exams.back")}
-          </Link>
+          <div className="row-actions">
+            {exam?.hasPaper && (
+              <Button variant="secondary" onClick={() => setShowPaper((shown) => !shown)} aria-expanded={showPaper}>
+                {showPaper ? t("paper.hide") : t("paper.show")}
+              </Button>
+            )}
+            <Link className="btn btn-secondary" to="/exams">
+              {t("exams.back")}
+            </Link>
+          </div>
         }
       />
+      {showPaper && exam?.hasPaper && <PdfViewer load={loadPaper} title={t("paper.title")} />}
 
       <section className="card">
         {results.error !== null && <ErrorState message={errorMessage(results.error)} onRetry={results.reload} />}

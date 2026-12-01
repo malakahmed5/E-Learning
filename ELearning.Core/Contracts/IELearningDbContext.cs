@@ -52,6 +52,7 @@ namespace ELearning.Core.Contracts
         DbSet<QuizAttemptQuestion> QuizAttemptQuestions { get; }
 
         DbSet<Exam> Exams { get; }
+        DbSet<ExamPaper> ExamPapers { get; }
         DbSet<ExamQuestion> ExamQuestions { get; }
         DbSet<ExamRule> ExamRules { get; }
         DbSet<ExamGroup> ExamGroups { get; }

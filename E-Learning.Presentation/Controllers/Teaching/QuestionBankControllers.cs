@@ -134,6 +134,33 @@ namespace ELearning.Presentation.Controllers.Teaching
             return HandleResult(await _bank.SetArchivedAsync(questionId, request.IsArchived));
         }
 
+        // E2: a ready file to fill in: Excel (one question per row) or Word (questions one after the other).
+        [HttpGet("import/template")]
+        public IActionResult ImportTemplate([FromQuery] string format = "xlsx")
+        {
+            return format == "docx"
+                ? File(_bank.ImportTemplate(true), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "questions-template.docx")
+                : File(_bank.ImportTemplate(false), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "questions-template.xlsx");
+        }
+
+        [HttpPost("import/preview")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<ActionResult<ImportPreviewDto>> PreviewImport(IFormFile file, [FromForm] int chapterId, [FromForm] Difficulty difficulty = Difficulty.Medium, [FromForm] int points = 1)
+        {
+            if (!Enum.IsDefined(difficulty))
+                difficulty = Difficulty.Medium;
+            points = Math.Clamp(points, 1, 100);
+            using var memory = new MemoryStream();
+            await file.CopyToAsync(memory);
+            return HandleResult(await _bank.PreviewImportAsync(chapterId, difficulty, points, file.FileName, memory.ToArray()));
+        }
+
+        [HttpPost("import")]
+        public async Task<ActionResult<ImportResultDto>> Import(ImportQuestionsRequest request)
+        {
+            return HandleResult(await _bank.ImportAsync(request));
+        }
+
         [HttpPost("images")]
         [RequestSizeLimit(2 * 1024 * 1024)]
         public async Task<ActionResult<UploadedImageDto>> UploadImage(IFormFile file)

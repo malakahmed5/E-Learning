@@ -2772,3 +2772,135 @@ html[dir="rtl"] .board-table .board-name {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--color-border);
 }
+
+/* ---------- Module 5, phase 3b: import and PDF exams ---------- */
+
+.import-list .import-problem {
+  background: var(--color-surface-2);
+}
+
+.import-problems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.answer-sheet-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.sheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.sheet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+}
+
+.sheet-row.is-missing {
+  border-color: var(--color-warning-border);
+}
+
+.sheet-row .input {
+  width: auto;
+  min-width: 0;
+}
+
+.sheet-number {
+  min-width: 2ch;
+  text-align: center;
+}
+
+.sheet-small {
+  max-width: 7.5rem;
+}
+
+.sheet-model {
+  flex: 1 1 12rem;
+}
+
+.sheet-letters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sheet-letter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sheet-letter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sheet-letter.is-chosen {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sheet-letter:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sheet-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-viewer .pdf-pages {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  overflow-x: auto;
+  max-height: 75vh;
+  overflow-y: auto;
+  background: var(--color-surface-2);
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.pdf-page {
+  max-width: none;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.sheet-title {
+  margin: 16px 0 8px;
+}
+
+.sheet-answers .answer-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

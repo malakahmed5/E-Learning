@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import * as api from "../../api/endpoints";
-import { DIFFICULTIES, type Chapter, type Difficulty, type Exam, type ExamRuleInput, type ExamTimingKind, type Group } from "../../api/types";
+import { DIFFICULTIES, type AnswerSheetItem, type Chapter, type Difficulty, type Exam, type ExamRuleInput, type ExamTimingKind, type Group } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { AppLayout, PageHeader } from "../../components/layouts";
 import { MathText } from "../../components/MathText";
@@ -9,6 +9,7 @@ import { CheckboxField, SelectField, useLoad } from "../../components/shared";
 import { Alert, Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/ar";
+import { AnswerSheetEditor, sheetItemReady } from "./answerSheetEditor";
 import { teacherNavItems } from "./teacherNav";
 
 // "2026-12-05T16:00" in the browser's time (Egypt for the teachers) → ISO time for the API.
@@ -82,6 +83,7 @@ export function ExamsPage() {
                 {exam.groups.map((group) => group.groupName).join("، ")} · {t(`exams.timing.${exam.timing}` as TranslationKey)} ·{" "}
                 {t("exams.durationShort", { minutes: String(exam.durationMinutes) })} · {t("exams.questionsShort", { count: String(exam.questionCount), score: String(exam.maxScore) })}
                 {exam.randomQuestions && <> · {t("exams.randomShort")}</>}
+                {exam.hasPaper && <> · {t("paper.short")}</>}
               </p>
               <p className="small">{t("exams.when", { from: formatDateTime(exam.startsAt), to: formatDateTime(exam.endsAt) })}</p>
               <div className="row-actions">
@@ -140,7 +142,9 @@ function NewExamDialog({ groups, onClose, onCreated }: { groups: Group[]; onClos
   const [attempts, setAttempts] = useState("1");
   const [shuffleQuestions, setShuffleQuestions] = useState(true);
   const [shuffleChoices, setShuffleChoices] = useState(true);
-  const [mode, setMode] = useState<"fixed" | "random">("fixed");
+  const [mode, setMode] = useState<"fixed" | "random" | "pdf">("fixed");
+  const [paper, setPaper] = useState<{ id: number; name: string; localUrl: string } | null>(null);
+  const [sheet, setSheet] = useState<AnswerSheetItem[]>([]);
   const [questionIds, setQuestionIds] = useState<number[]>([]);
   const [rules, setRules] = useState<ExamRuleInput[]>([]);
   const [chapterId, setChapterId] = useState<number | null>(null);
@@ -194,6 +198,8 @@ function NewExamDialog({ groups, onClose, onCreated }: { groups: Group[]; onClos
         shuffleChoices,
         questions: mode === "fixed" ? questionIds.map((id) => ({ questionId: id, points: null })) : [],
         rules: mode === "random" ? rules : [],
+        paperId: mode === "pdf" ? paper?.id ?? null : null,
+        answerSheet: mode === "pdf" ? sheet : [],
       });
       onCreated();
     } catch (problem) {
@@ -203,7 +209,10 @@ function NewExamDialog({ groups, onClose, onCreated }: { groups: Group[]; onClos
     }
   }
 
-  const ready = title.trim().length >= 2 && groupIds.length > 0 && (mode === "fixed" ? questionIds.length > 0 : rules.length > 0);
+  const ready =
+    title.trim().length >= 2 &&
+    groupIds.length > 0 &&
+    (mode === "fixed" ? questionIds.length > 0 : mode === "random" ? rules.length > 0 : paper !== null && sheet.length > 0 && sheet.every(sheetItemReady));
 
   return (
     <Dialog title={t("exams.new")} onClose={onClose}>
@@ -237,8 +246,12 @@ function NewExamDialog({ groups, onClose, onCreated }: { groups: Group[]; onClos
             <Field label={t("exams.duration")} type="number" inputMode="numeric" min={1} max={600} value={duration} onChange={(event) => setDuration(event.target.value)} />
             <Field label={t("exams.attempts")} type="number" inputMode="numeric" min={1} max={10} value={attempts} onChange={(event) => setAttempts(event.target.value)} />
           </div>
-          <CheckboxField label={t("exams.shuffleQuestions")} checked={shuffleQuestions} onChange={setShuffleQuestions} />
-          <CheckboxField label={t("exams.shuffleChoices")} checked={shuffleChoices} onChange={setShuffleChoices} />
+          {mode !== "pdf" && (
+            <>
+              <CheckboxField label={t("exams.shuffleQuestions")} checked={shuffleQuestions} onChange={setShuffleQuestions} />
+              <CheckboxField label={t("exams.shuffleChoices")} checked={shuffleChoices} onChange={setShuffleChoices} />
+            </>
+          )}
         </fieldset>
 
         <fieldset className="choices-editor">
@@ -254,6 +267,11 @@ function NewExamDialog({ groups, onClose, onCreated }: { groups: Group[]; onClos
                 <input type="radio" name="mode" checked={mode === "random"} onChange={() => setMode("random")} /> {t("exams.mode.random")}
               </label>
               <p className="field-hint">{t("exams.mode.randomHint")}</p>
+              <label className="radio-row">
+                <input type="radio" name="mode" checked={mode === "pdf"} onChange={() => setMode("pdf")} /> {t("exams.mode.pdf")}
+              </label>
+
+              {mode === "pdf" && <AnswerSheetEditor paper={paper} onPaper={setPaper} items={sheet} onItems={setSheet} />}
 
               {mode === "fixed" && (
                 <>

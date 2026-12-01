@@ -34,8 +34,17 @@ namespace ELearning.Services.Exams
                 return ExamErrors.GroupsOfOneYear;
             var grade = groups[0].GradeLevel;
 
-            if ((request.Questions.Count == 0) == (request.Rules.Count == 0))
+            var ways = (request.Questions.Count > 0 ? 1 : 0) + (request.Rules.Count > 0 ? 1 : 0) + (request.PaperId is not null ? 1 : 0);
+            if (ways != 1)
                 return ExamErrors.ExamQuestionsOrRules;
+            if (request.PaperId is not null)
+            {
+                if (!await _database.ExamPapers.AnyAsync(p => p.Id == request.PaperId) || await _database.Exams.AnyAsync(e => e.PaperId == request.PaperId))
+                    return ExamErrors.PaperNotFound;
+                var sheetError = AnswerSheet.Check(request.AnswerSheet);
+                if (sheetError is not null)
+                    return sheetError;
+            }
 
             var startsAt = DateTime.SpecifyKind(request.StartsAt, DateTimeKind.Utc);
             var endsAt = request.Timing == ExamTimingKind.FixedTime
@@ -53,16 +62,24 @@ namespace ELearning.Services.Exams
                 EndsAt = endsAt,
                 DurationMinutes = request.DurationMinutes,
                 MaxAttempts = request.MaxAttempts,
-                ShuffleQuestions = request.ShuffleQuestions,
-                ShuffleChoices = request.ShuffleChoices,
+                // A PDF's questions are in the order of the file.
+                ShuffleQuestions = request.PaperId is null && request.ShuffleQuestions,
+                ShuffleChoices = request.PaperId is null && request.ShuffleChoices,
+                PaperId = request.PaperId,
             };
             foreach (var group in groups)
                 exam.Groups.Add(new ExamGroup { GroupId = group.Id });
 
-            if (request.Questions.Count > 0)
+            if (request.PaperId is not null)
+            {
+                var order = 1;
+                foreach (var question in AnswerSheet.Build(request.AnswerSheet, grade))
+                    exam.Questions.Add(new ExamQuestion { Question = question, SortOrder = order++, Points = question.Points });
+            }
+            else if (request.Questions.Count > 0)
             {
                 var ids = request.Questions.Select(q => q.QuestionId).Distinct().ToList();
-                var questions = await _database.Questions.Where(q => ids.Contains(q.Id) && !q.IsArchived && q.GradeLevel == grade).ToListAsync();
+                var questions = await _database.Questions.Where(q => ids.Contains(q.Id) && !q.IsArchived && !q.IsAnswerSheet && q.GradeLevel == grade).ToListAsync();
                 if (questions.Count != ids.Count)
                     return ExamErrors.QuestionsNotUsable;
                 var order = 1;
@@ -130,6 +147,7 @@ namespace ELearning.Services.Exams
                     e.ShuffleQuestions,
                     e.ShuffleChoices,
                     Random = e.Rules.Any(),
+                    HasPaper = e.PaperId != null,
                     QuestionCount = e.Questions.Count + e.Rules.Sum(r => r.Count),
                     MaxScore = e.Questions.Sum(q => q.Points) + e.Rules.Sum(r => r.Count * r.PointsEach),
                     Groups = e.Groups.Select(g => new ExamGroupDto { GroupId = g.GroupId, GroupName = g.Group.Name }).ToList(),
@@ -152,6 +170,7 @@ namespace ELearning.Services.Exams
                 ShuffleQuestions = e.ShuffleQuestions,
                 ShuffleChoices = e.ShuffleChoices,
                 RandomQuestions = e.Random,
+                HasPaper = e.HasPaper,
                 QuestionCount = e.QuestionCount,
                 MaxScore = e.MaxScore,
                 Phase = ExamRules.PhaseOf(now, e.StartsAt, e.EndsAt),
@@ -169,9 +188,47 @@ namespace ELearning.Services.Exams
                 return ExamErrors.ExamNotFound;
             if (await _database.ExamAttempts.AnyAsync(a => a.ExamId == examId))
                 return ExamErrors.ExamHasAttempts;
+            // A PDF exam takes its answer sheet and its file with it (they belong to no other exam).
+            var sheet = await _database.Questions.Where(q => q.IsAnswerSheet && _database.ExamQuestions.Any(x => x.ExamId == examId && x.QuestionId == q.Id)).ToListAsync();
+            var paper = exam.PaperId is null ? null : await _database.ExamPapers.FirstOrDefaultAsync(p => p.Id == exam.PaperId);
             _database.Exams.Remove(exam);
             await _database.SaveChangesAsync();
+            _database.Questions.RemoveRange(sheet);
+            if (paper is not null)
+                _database.ExamPapers.Remove(paper);
+            await _database.SaveChangesAsync();
             return Result.Ok();
+        }
+
+        public const int MaxPaperBytes = 20 * 1024 * 1024;
+
+        // Only real PDF files (read from the bytes, not the name).
+        public async Task<Result<UploadedImageDto>> SavePaperAsync(string fileName, byte[] data)
+        {
+            if (data.Length == 0 || data.Length > MaxPaperBytes)
+                return ExamErrors.PaperTooLarge;
+            if (!AnswerSheet.IsPdf(data))
+                return ExamErrors.PaperType;
+            var name = Path.GetFileName(fileName ?? "").Trim();
+            if (name.Length == 0)
+                name = "exam.pdf";
+            if (name.Length > 200)
+                name = name[^200..];
+            var paper = new ExamPaper { FileName = name, Data = data };
+            _database.ExamPapers.Add(paper);
+            await _database.SaveChangesAsync();
+            return new UploadedImageDto { Id = paper.Id };
+        }
+
+        public async Task<Result<ExamPaperFile>> GetPaperAsync(int examId)
+        {
+            var paper = await _database.Exams.AsNoTracking()
+                .Where(e => e.Id == examId && e.Paper != null)
+                .Select(e => new ExamPaperFile { FileName = e.Paper!.FileName, Data = e.Paper.Data })
+                .FirstOrDefaultAsync();
+            if (paper is null)
+                return ExamErrors.PaperNotFound;
+            return paper;
         }
 
         public async Task<Result<ExamResultsDto>> GetResultsAsync(int examId)

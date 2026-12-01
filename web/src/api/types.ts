@@ -559,6 +559,22 @@ export interface QuestionInput {
   choices: QuestionChoice[];
 }
 
+// E2: questions read from a Word or Excel file, before saving.
+export interface ImportedQuestion {
+  row: number;
+  text: string;
+  type: QuestionKind | null;
+  topicName: string | null;
+  question: QuestionInput | null;
+  problems: string[];
+}
+
+export interface ImportPreview {
+  rows: ImportedQuestion[];
+  ready: number;
+  truncated: boolean;
+}
+
 // ---------- Module 5, phase 2: homework ----------
 
 export type HomeworkState = "Upcoming" | "Open" | "Submitted" | "Approved" | "Missed";
@@ -771,6 +787,16 @@ export interface ExamRuleInput {
   pointsEach: number;
 }
 
+// E2: one box of a PDF exam's answer sheet.
+export interface AnswerSheetItem {
+  type: QuestionKind;
+  choiceCount: number;
+  correctChoice: number | null;
+  correctAnswer: boolean | null;
+  modelAnswer: string | null;
+  points: number;
+}
+
 export interface ExamInput {
   title: string;
   groupIds: number[];
@@ -783,6 +809,8 @@ export interface ExamInput {
   shuffleChoices: boolean;
   questions: ExamQuestionInput[];
   rules: ExamRuleInput[];
+  paperId: number | null;
+  answerSheet: AnswerSheetItem[];
 }
 
 export interface Exam {
@@ -797,6 +825,7 @@ export interface Exam {
   shuffleQuestions: boolean;
   shuffleChoices: boolean;
   randomQuestions: boolean;
+  hasPaper: boolean;
   questionCount: number;
   maxScore: number;
   phase: ExamPhase;
@@ -896,5 +925,6 @@ export interface ExamSession {
   serverNow: string;
   score: number | null;
   maxScore: number;
+  hasPaper: boolean;
   questions: ExamSessionQuestion[];
 }

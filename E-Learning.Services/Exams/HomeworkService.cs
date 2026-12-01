@@ -34,7 +34,7 @@ namespace ELearning.Services.Exams
 
             // Questions of the same year, in use, in the order the teacher picked them.
             var questionIds = request.QuestionIds.Distinct().ToList();
-            var questions = await _database.Questions.Where(q => questionIds.Contains(q.Id) && !q.IsArchived && q.GradeLevel == grade).ToListAsync();
+            var questions = await _database.Questions.Where(q => questionIds.Contains(q.Id) && !q.IsArchived && !q.IsAnswerSheet && q.GradeLevel == grade).ToListAsync();
             if (questions.Count != questionIds.Count)
                 return ExamErrors.QuestionsNotUsable;
 

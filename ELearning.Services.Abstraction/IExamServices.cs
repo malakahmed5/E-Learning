@@ -31,6 +31,12 @@ namespace ELearning.Services.Abstraction
 
         Task<Result<UploadedImageDto>> SaveImageAsync(byte[] data);
         Task<Result<QuestionImageFile>> GetImageAsync(int imageId);
+
+        // E2: questions from a Word or Excel file. First a preview with the problems of each question,
+        // then the questions the teacher kept are saved together.
+        Task<Result<ImportPreviewDto>> PreviewImportAsync(int chapterId, Difficulty difficulty, int points, string fileName, byte[] data);
+        Task<Result<ImportResultDto>> ImportAsync(ImportQuestionsRequest request);
+        byte[] ImportTemplate(bool word);
     }
 
     // Module 5, phase 2: homework (staff side). Teacher and assistants with the "Exams" permission.
@@ -79,6 +85,10 @@ namespace ELearning.Services.Abstraction
         Task<Result<AttemptReviewDto>> GradeAnswerAsync(int answerId, decimal points);
         Task<Result<AttemptReviewDto>> ApproveAsync(int attemptId);
         Task<Result<List<HonourEntryDto>>> HonourBoardAsync(int examId);
+
+        // E2: an exam written as a PDF.
+        Task<Result<UploadedImageDto>> SavePaperAsync(string fileName, byte[] data);
+        Task<Result<ExamPaperFile>> GetPaperAsync(int examId);
     }
 
     // Module 5, phase 3: online exams, student side.
@@ -92,5 +102,6 @@ namespace ELearning.Services.Abstraction
         Task<Result> RecordPageEventAsync(int attemptId, bool left);
         Task<Result<QuestionImageFile>> GetQuestionImageAsync(int attemptId, int imageId);
         Task<Result<List<HonourEntryDto>>> HonourBoardAsync(int examId);
+        Task<Result<ExamPaperFile>> GetPaperAsync(int attemptId);
     }
 }

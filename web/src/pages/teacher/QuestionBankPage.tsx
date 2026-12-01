@@ -8,6 +8,7 @@ import { CheckboxField, Pagination, useLoad } from "../../components/shared";
 import { Alert, Button, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/ar";
+import { ImportQuestionsDialog } from "./importDialog";
 import { QuestionDialog } from "./questionDialog";
 import { GRADE_LEVELS, teacherNavItems } from "./teacherNav";
 
@@ -29,6 +30,7 @@ export function QuestionBankPage() {
   const [pageIndex, setPageIndex] = useState(1);
 
   const [editing, setEditing] = useState<Question | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
@@ -84,9 +86,14 @@ export function QuestionBankPage() {
         title={t("bank.title")}
         subtitle={t("bank.subtitle")}
         action={
-          <Button onClick={() => setEditing("new")} disabled={activeChapters.length === 0}>
-            {t("bank.newQuestion")}
-          </Button>
+          <div className="row-actions">
+            <Button variant="secondary" onClick={() => setImporting(true)} disabled={activeChapters.length === 0}>
+              {t("import.button")}
+            </Button>
+            <Button onClick={() => setEditing("new")} disabled={activeChapters.length === 0}>
+              {t("bank.newQuestion")}
+            </Button>
+          </div>
         }
       />
 
@@ -197,6 +204,18 @@ export function QuestionBankPage() {
         />
       )}
 
+      {importing && (
+        <ImportQuestionsDialog
+          chapters={activeChapters}
+          defaultChapterId={chapterId}
+          onClose={() => setImporting(false)}
+          onImported={(count) => {
+            setImporting(false);
+            setToast(t("import.done", { count: String(count) }));
+            reloadAll();
+          }}
+        />
+      )}
       <Toast message={toast} onDone={clearToast} />
     </AppLayout>
   );

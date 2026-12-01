@@ -153,6 +153,41 @@ namespace ELearning.Shared.DTOs.Exams
         public int PageSize { get; set; } = 20;
     }
 
+    // ---------- Import from Word / Excel (E2) ----------
+
+    public class ImportedQuestionDto
+    {
+        // The Excel row or the Word line where the question starts.
+        public int Row { get; set; }
+        // What was read, shown to the teacher even when there is a problem.
+        public string Text { get; set; } = "";
+        public QuestionKind? Type { get; set; }
+        public string? TopicName { get; set; }
+        // Ready to save when there are no problems.
+        public SaveQuestionRequest? Question { get; set; }
+        // Short codes ("AnswerMissing", "TopicUnknown"...) the website shows in the teacher's language.
+        public List<string> Problems { get; set; } = [];
+    }
+
+    public class ImportPreviewDto
+    {
+        public List<ImportedQuestionDto> Rows { get; set; } = [];
+        public int Ready { get; set; }
+        // True when the file had more questions than one import takes (the rest were left out).
+        public bool Truncated { get; set; }
+    }
+
+    public class ImportQuestionsRequest
+    {
+        [MinLength(1), MaxLength(300)]
+        public List<SaveQuestionRequest> Questions { get; set; } = [];
+    }
+
+    public class ImportResultDto
+    {
+        public int Created { get; set; }
+    }
+
     public class UploadedImageDto
     {
         public int Id { get; set; }

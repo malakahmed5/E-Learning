@@ -5,6 +5,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { join } from "path";
 import { ADMIN_EMAIL, ASSISTANT_EMAIL, TEACHER_EMAIL, enterLoginCode } from "./email";
+import { samplePdf } from "./pdf";
 
 const OUT = join(process.cwd(), "..", "docs", "screenshots");
 const TEACHER_PLATFORM = "Mr Ahmed Physics";
@@ -115,6 +116,24 @@ test("teacher pages", async ({ browser }) => {
       await page.getByRole("button", { name: "سؤال جديد" }).click();
       await shot(page, "38-question-editor");
       await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "استيراد من Word أو Excel" }).click();
+      await shot(page, "45-question-import");
+      await page.keyboard.press("Escape");
+    }
+    if (name === "44-exams") {
+      await page.getByRole("button", { name: "امتحان جديد" }).click();
+      const dialog = page.getByRole("dialog", { name: "امتحان جديد" });
+      await dialog.getByRole("checkbox").first().check();
+      await dialog.getByRole("radio", { name: /امتحان PDF/ }).check();
+      await dialog.locator("#exam-paper-file").setInputFiles({ name: "exam.pdf", mimeType: "application/pdf", buffer: samplePdf(["Exam"]) });
+      await dialog.getByLabel("عدد الأسئلة في الملف").fill("4");
+      await dialog.getByRole("radio", { name: "السؤال 1: الإجابة ب" }).check();
+      await shot(page, "46-pdf-exam-sheet");
+      await page.keyboard.press("Escape");
+      await page.locator(".exam-card", { hasText: "امتحان الـ PDF" }).getByRole("link", { name: "النتايج" }).click();
+      await page.getByRole("button", { name: "اعرض ورقة الامتحان" }).click();
+      await expect(page.getByRole("img", { name: "صفحة 1 من 1" })).toBeVisible();
+      await shot(page, "47-pdf-exam-results");
     }
   }
   await page.getByRole("button", { name: "الصلاحيات" }).first().click();

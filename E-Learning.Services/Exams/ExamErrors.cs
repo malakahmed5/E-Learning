@@ -19,6 +19,10 @@ namespace ELearning.Services.Exams
         public static Error ChoicesRepeated => Error.Validation("Exams.ChoicesRepeated", "Two choices have the same text.");
         public static Error TrueFalseAnswerNeeded => Error.Validation("Exams.TrueFalseAnswerNeeded", "Choose whether the statement is true or false.");
 
+        public static Error ImportFileType => Error.Validation("Exams.ImportFileType", "Upload a Word (.docx), Excel (.xlsx), CSV or text file.");
+        public static Error ImportFileTooLarge => Error.Validation("Exams.ImportFileTooLarge", "The file must be smaller than 5 MB.");
+        public static Error ImportEmpty => Error.Validation("Exams.ImportEmpty", "No questions were found in this file. Check that it follows the template.");
+        public static Error ImportRow(int number) => Error.Validation("Exams.ImportRow", $"Question {number} of the list has a problem. Preview the file again.");
         public static Error ImageNotFound => Error.NotFound("Exams.ImageNotFound", "This picture was not found.");
         public static Error ImageTooLarge => Error.Validation("Exams.ImageTooLarge", "The picture must be smaller than 1 MB.");
         public static Error ImageType => Error.Validation("Exams.ImageType", "Only PNG, JPEG or WebP pictures are accepted.");
@@ -64,7 +68,7 @@ namespace ELearning.Services.Exams
 
         // ---------- Exams ----------
         public static Error ExamNotFound => Error.NotFound("Exam.NotFound", "This exam was not found.");
-        public static Error ExamQuestionsOrRules => Error.Validation("Exam.QuestionsOrRules", "Choose questions, or rules that pick questions for each student (not both).");
+        public static Error ExamQuestionsOrRules => Error.Validation("Exam.QuestionsOrRules", "Choose questions, rules that pick questions for each student, or a PDF with its answer sheet (only one of them).");
         public static Error ExamWindow => Error.Validation("Exam.Window", "The exam must end after it starts, and last at least as long as its duration.");
         public static Error ExamRuleNotEnough(string chapter, int available) => Error.Validation("Exam.RuleNotEnough", $"The chapter {chapter} has only {available} questions for one of the rules.");
         public static Error ExamHasAttempts => Error.Conflict("Exam.HasAttempts", "Students already started this exam, so it cannot be deleted.");
@@ -73,6 +77,11 @@ namespace ELearning.Services.Exams
         public static Error ExamEnded => Error.Conflict("Exam.Ended", "The exam has ended.");
         public static Error ExamNoAttemptsLeft => Error.Conflict("Exam.NoAttemptsLeft", "You used all the attempts of this exam.");
         public static Error ExamTimeOver => Error.Conflict("Exam.TimeOver", "The time of this attempt is over.");
+        public static Error PaperNotFound => Error.NotFound("Exam.PaperNotFound", "This PDF was not found. Upload it again.");
+        public static Error PaperTooLarge => Error.Validation("Exam.PaperTooLarge", "The PDF must be smaller than 20 MB.");
+        public static Error PaperType => Error.Validation("Exam.PaperType", "Only PDF files are accepted.");
+        public static Error AnswerSheetNeeded => Error.Validation("Exam.AnswerSheetNeeded", "A PDF exam needs its answer sheet: at least one question.");
+        public static Error AnswerSheetItem(int number) => Error.Validation("Exam.AnswerSheetItem", $"Question {number} of the answer sheet needs its right answer.");
         public static Error ExamNotForYou => Error.NotFound("Exam.NotFound", "This exam was not found.");
     }
 }

@@ -2,6 +2,7 @@ using ELearning.Services.Abstraction;
 using ELearning.Shared.DTOs.Exams;
 using ELearning.Shared.Security;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ELearning.Presentation.Controllers.Teaching
@@ -29,6 +30,32 @@ namespace ELearning.Presentation.Controllers.Teaching
         public async Task<ActionResult<ExamDto>> Create(CreateExamRequest request)
         {
             return HandleResult(await _exams.CreateAsync(request));
+        }
+
+        // E2: the PDF of an exam is uploaded first; its number goes into the new exam.
+        [HttpPost("papers")]
+        [RequestSizeLimit(21 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 21 * 1024 * 1024)]
+        public async Task<ActionResult<UploadedImageDto>> UploadPaper(IFormFile file)
+        {
+            using var memory = new MemoryStream();
+            await file.CopyToAsync(memory);
+            return HandleResult(await _exams.SavePaperAsync(file.FileName, memory.ToArray()));
+        }
+
+        [HttpGet("{examId:int}/paper")]
+        public async Task<IActionResult> Paper(int examId)
+        {
+            return PdfOrNotFound(await _exams.GetPaperAsync(examId), Response);
+        }
+
+        internal static IActionResult PdfOrNotFound(ELearning.Shared.CommonResponses.Result<ExamPaperFile> paper, HttpResponse response)
+        {
+            if (paper.IsFailure)
+                return new NotFoundResult();
+            response.Headers.CacheControl = "private, max-age=3600";
+            response.Headers["X-Content-Type-Options"] = "nosniff";
+            return new FileContentResult(paper.Value.Data, "application/pdf") { FileDownloadName = paper.Value.FileName };
         }
 
         [HttpDelete("{examId:int}")]
@@ -120,6 +147,12 @@ namespace ELearning.Presentation.Controllers.Teaching
         public async Task<IActionResult> Page(int attemptId, PageEventRequest request)
         {
             return HandleResult(await _exams.RecordPageEventAsync(attemptId, request.Left));
+        }
+
+        [HttpGet("attempts/{attemptId:int}/paper")]
+        public async Task<IActionResult> Paper(int attemptId)
+        {
+            return ExamsController.PdfOrNotFound(await _exams.GetPaperAsync(attemptId), Response);
         }
 
         [HttpGet("attempts/{attemptId:int}/images/{imageId:int}")]

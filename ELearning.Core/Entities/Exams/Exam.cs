@@ -27,12 +27,23 @@ namespace ELearning.Core.Entities.Exams
         public bool ShuffleQuestions { get; set; } = true;
         public bool ShuffleChoices { get; set; } = true;
 
+        // E2: an exam written as a PDF. The students read the file and fill an answer sheet (Questions marked IsAnswerSheet).
+        public int? PaperId { get; set; }
+        public ExamPaper? Paper { get; set; }
+
         // Either a fixed list of questions (ExamQuestion) or rules that draw different questions for each student
         // with the same mix of difficulty (ExamRule). One of the two lists is used.
         public ICollection<ExamQuestion> Questions { get; set; } = [];
         public ICollection<ExamRule> Rules { get; set; } = [];
         public ICollection<ExamGroup> Groups { get; set; } = [];
         public ICollection<ExamAttempt> Attempts { get; set; } = [];
+    }
+
+    // The PDF of an exam, kept apart so lists never load the bytes.
+    public class ExamPaper : BaseEntity<int>
+    {
+        public string FileName { get; set; } = default!;
+        public byte[] Data { get; set; } = default!;
     }
 
     public class ExamQuestion : BaseEntity<int>

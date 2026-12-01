@@ -247,6 +247,10 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("max_attempts");
 
+                    b.Property<int?>("PaperId")
+                        .HasColumnType("integer")
+                        .HasColumnName("paper_id");
+
                     b.Property<bool>("ShuffleChoices")
                         .HasColumnType("boolean")
                         .HasColumnName("shuffle_choices");
@@ -275,6 +279,9 @@ namespace ELearning.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_exams");
+
+                    b.HasIndex("PaperId")
+                        .HasDatabaseName("ix_exams_paper_id");
 
                     b.HasIndex("StartsAt")
                         .HasDatabaseName("ix_exams_starts_at");
@@ -537,6 +544,40 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_exam_page_events_attempt_id");
 
                     b.ToTable("exam_page_events", (string)null);
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.ExamPaper", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_exam_papers");
+
+                    b.ToTable("exam_papers", (string)null);
                 });
 
             modelBuilder.Entity("ELearning.Core.Entities.Exams.ExamQuestion", b =>
@@ -998,7 +1039,7 @@ namespace ELearning.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ChapterId")
+                    b.Property<int?>("ChapterId")
                         .HasColumnType("integer")
                         .HasColumnName("chapter_id");
 
@@ -1021,6 +1062,10 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Property<int?>("ImageId")
                         .HasColumnType("integer")
                         .HasColumnName("image_id");
+
+                    b.Property<bool>("IsAnswerSheet")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_answer_sheet");
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean")
@@ -1070,6 +1115,8 @@ namespace ELearning.Infrastructure.Data.Migrations
 
                     b.ToTable("questions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_questions_chapter", "is_answer_sheet OR chapter_id IS NOT NULL");
+
                             t.HasCheckConstraint("ck_questions_difficulty", "difficulty BETWEEN 1 AND 3");
 
                             t.HasCheckConstraint("ck_questions_grade_level", "grade_level BETWEEN 1 AND 6");
@@ -2013,6 +2060,17 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ELearning.Core.Entities.Exams.Exam", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Exams.ExamPaper", "Paper")
+                        .WithMany()
+                        .HasForeignKey("PaperId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_exams_exam_papers_paper_id");
+
+                    b.Navigation("Paper");
+                });
+
             modelBuilder.Entity("ELearning.Core.Entities.Exams.ExamAttempt", b =>
                 {
                     b.HasOne("ELearning.Core.Entities.Exams.Exam", "Exam")
@@ -2257,7 +2315,6 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ChapterId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_questions_chapters_chapter_id");
 
                     b.HasOne("ELearning.Core.Entities.Exams.QuestionImage", "Image")

@@ -24,7 +24,7 @@ namespace ELearning.Services.Exams
 
         public async Task<PaginatedResult<QuestionDto>> ListAsync(QuestionQuery query)
         {
-            var questions = _database.Questions.AsNoTracking().Where(q => query.IncludeArchived || !q.IsArchived);
+            var questions = _database.Questions.AsNoTracking().Where(q => !q.IsAnswerSheet && (query.IncludeArchived || !q.IsArchived));
 
             if (query.GradeLevel is not null)
                 questions = questions.Where(q => q.GradeLevel == (GradeLevel)query.GradeLevel.Value);
@@ -55,7 +55,7 @@ namespace ELearning.Services.Exams
 
         public async Task<Result<QuestionDto>> GetAsync(int questionId)
         {
-            var question = await _database.Questions.AsNoTracking().Where(q => q.Id == questionId).Select(ToDtoExpression).FirstOrDefaultAsync();
+            var question = await _database.Questions.AsNoTracking().Where(q => q.Id == questionId && !q.IsAnswerSheet).Select(ToDtoExpression).FirstOrDefaultAsync();
             if (question is null)
                 return ExamErrors.QuestionNotFound;
             return question;
@@ -75,7 +75,7 @@ namespace ELearning.Services.Exams
 
         public async Task<Result<QuestionDto>> UpdateAsync(int questionId, SaveQuestionRequest request)
         {
-            var question = await _database.Questions.Include(q => q.Choices).FirstOrDefaultAsync(q => q.Id == questionId);
+            var question = await _database.Questions.Include(q => q.Choices).FirstOrDefaultAsync(q => q.Id == questionId && !q.IsAnswerSheet);
             if (question is null)
                 return ExamErrors.QuestionNotFound;
 
@@ -89,7 +89,7 @@ namespace ELearning.Services.Exams
 
         public async Task<Result> SetArchivedAsync(int questionId, bool isArchived)
         {
-            var question = await _database.Questions.FirstOrDefaultAsync(q => q.Id == questionId);
+            var question = await _database.Questions.FirstOrDefaultAsync(q => q.Id == questionId && !q.IsAnswerSheet);
             if (question is null)
                 return ExamErrors.QuestionNotFound;
 
@@ -123,6 +123,75 @@ namespace ELearning.Services.Exams
             if (image is null)
                 return ExamErrors.ImageNotFound;
             return image;
+        }
+
+        public async Task<Result<ImportPreviewDto>> PreviewImportAsync(int chapterId, Difficulty difficulty, int points, string fileName, byte[] data)
+        {
+            var chapter = await _database.Chapters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == chapterId);
+            if (chapter is null)
+                return ExamErrors.ChapterNotFound;
+            if (chapter.IsArchived)
+                return ExamErrors.ChapterArchived;
+            if (data.Length == 0 || data.Length > QuestionImport.MaxFileBytes)
+                return ExamErrors.ImportFileTooLarge;
+
+            var raw = QuestionImport.Read(fileName, data);
+            if (raw is null)
+                return ExamErrors.ImportFileType;
+            if (raw.Count == 0)
+                return ExamErrors.ImportEmpty;
+
+            var topics = await _database.Topics.AsNoTracking().Where(t => t.ChapterId == chapterId && !t.IsArchived).Select(t => new { t.Id, t.Name }).ToListAsync();
+            var preview = new ImportPreviewDto { Truncated = raw.Count > QuestionImport.MaxQuestions };
+            foreach (var item in raw.Take(QuestionImport.MaxQuestions))
+            {
+                var converted = QuestionImport.Convert(item, chapterId, difficulty, points);
+                var row = new ImportedQuestionDto
+                {
+                    Row = item.Row,
+                    Text = item.Text.Trim(),
+                    Type = converted.Request?.Type ?? QuestionImport.ParseType(item.TypeText),
+                    TopicName = converted.Topic,
+                    Problems = converted.Problems,
+                };
+                if (converted.Topic is not null)
+                {
+                    var topic = topics.FirstOrDefault(t => QuestionImport.Normalize(t.Name) == QuestionImport.Normalize(converted.Topic));
+                    if (topic is null)
+                        row.Problems.Add("TopicUnknown");
+                    else if (converted.Request is not null)
+                        converted.Request.TopicId = topic.Id;
+                }
+                row.Question = row.Problems.Count == 0 ? converted.Request : null;
+                preview.Rows.Add(row);
+            }
+            preview.Ready = preview.Rows.Count(r => r.Question is not null);
+            return preview;
+        }
+
+        public byte[] ImportTemplate(bool word)
+        {
+            return word ? QuestionImport.WordTemplate() : QuestionImport.ExcelTemplate();
+        }
+
+        // All or nothing: one problem and no question of the list is saved.
+        public async Task<Result<ImportResultDto>> ImportAsync(ImportQuestionsRequest request)
+        {
+            var questions = new List<Question>();
+            for (var index = 0; index < request.Questions.Count; index++)
+            {
+                var item = request.Questions[index];
+                if (string.IsNullOrWhiteSpace(item.Text) || item.Text.Trim().Length < 2 || item.Points is < 1 or > 100)
+                    return ExamErrors.ImportRow(index + 1);
+                var question = new Question();
+                var error = await ApplyAsync(question, item);
+                if (error is not null)
+                    return error;
+                questions.Add(question);
+            }
+            _database.Questions.AddRange(questions);
+            await _database.SaveChangesAsync();
+            return new ImportResultDto { Created = questions.Count };
         }
 
         // Checks the request and copies it onto the question. Returns the first problem found, or null.
@@ -200,8 +269,8 @@ namespace ELearning.Services.Exams
         {
             Id = q.Id,
             GradeLevel = (int)q.GradeLevel,
-            ChapterId = q.ChapterId,
-            ChapterName = q.Chapter.Name,
+            ChapterId = q.ChapterId ?? 0,
+            ChapterName = q.Chapter != null ? q.Chapter.Name : "",
             TopicId = q.TopicId,
             TopicName = q.Topic != null ? q.Topic.Name : null,
             Type = (QuestionKind)q.Type,

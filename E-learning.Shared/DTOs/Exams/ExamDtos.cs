@@ -34,6 +34,30 @@ namespace ELearning.Shared.DTOs.Exams
         public int PointsEach { get; set; } = 1;
     }
 
+    // E2: one box of a PDF exam's answer sheet. The question itself is in the PDF.
+    public class AnswerSheetItemInput
+    {
+        [EnumDataType(typeof(QuestionKind))]
+        public QuestionKind Type { get; set; } = QuestionKind.MultipleChoice;
+
+        // Multiple choice: how many choices (أ, ب, ج...) and which one is right (1 = أ).
+        [Range(2, 6)]
+        public int ChoiceCount { get; set; } = 4;
+
+        [Range(1, 6)]
+        public int? CorrectChoice { get; set; }
+
+        // True/false: the right answer.
+        public bool? CorrectAnswer { get; set; }
+
+        // Written and photo answers: optional model answer for the grader.
+        [MaxLength(4000)]
+        public string? ModelAnswer { get; set; }
+
+        [Range(1, 100)]
+        public int Points { get; set; } = 1;
+    }
+
     public class CreateExamRequest
     {
         [Required, MinLength(2), MaxLength(150)]
@@ -65,6 +89,12 @@ namespace ELearning.Shared.DTOs.Exams
 
         [MaxLength(20)]
         public List<ExamRuleInput> Rules { get; set; } = [];
+
+        // Or a PDF (uploaded first to /api/exams/papers) with its answer sheet.
+        public int? PaperId { get; set; }
+
+        [MaxLength(100)]
+        public List<AnswerSheetItemInput> AnswerSheet { get; set; } = [];
     }
 
     public enum ExamPhase
@@ -94,6 +124,8 @@ namespace ELearning.Shared.DTOs.Exams
         public bool ShuffleChoices { get; set; }
         // True when every student gets their own questions (rules).
         public bool RandomQuestions { get; set; }
+        // True for an exam written as a PDF with an answer sheet (E2).
+        public bool HasPaper { get; set; }
         public int QuestionCount { get; set; }
         public int MaxScore { get; set; }
         public ExamPhase Phase { get; set; }
@@ -218,7 +250,15 @@ namespace ELearning.Shared.DTOs.Exams
         public DateTime ServerNow { get; set; }
         public decimal? Score { get; set; }
         public int MaxScore { get; set; }
+        // The exam is a PDF: the page shows it above the answer sheet.
+        public bool HasPaper { get; set; }
         public List<ExamSessionQuestionDto> Questions { get; set; } = [];
+    }
+
+    public class ExamPaperFile
+    {
+        public string FileName { get; set; } = default!;
+        public byte[] Data { get; set; } = default!;
     }
 
     public class PageEventRequest
