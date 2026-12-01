@@ -61,6 +61,7 @@ namespace ELearning.Infrastructure.Data.DbContexts
         public DbSet<ChapterMaterial> ChapterMaterials => Set<ChapterMaterial>();
         public DbSet<ChatThread> ChatThreads => Set<ChatThread>();
         public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+        public DbSet<ParentMessage> ParentMessages => Set<ParentMessage>();
         public DbSet<ExamQuestion> ExamQuestions => Set<ExamQuestion>();
         public DbSet<ExamRule> ExamRules => Set<ExamRule>();
         public DbSet<ExamGroup> ExamGroups => Set<ExamGroup>();

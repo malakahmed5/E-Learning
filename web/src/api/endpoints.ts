@@ -13,6 +13,11 @@ import type {
   Analytics,
   Leaderboard,
   PointsSettings,
+  MessagePlan,
+  MessageTeacher,
+  ParentMessage,
+  WhatsAppSettings,
+  WhatsAppStatus,
   StartChatInput,
   AttemptReview,
   Exam,
@@ -744,6 +749,44 @@ export function chapterMaterialUrl(chapterId: number) {
 
 export function deleteChapterMaterial(chapterId: number) {
   return apiRequest<void>(`/api/ai/chapters/${chapterId}/material`, { method: "DELETE" });
+}
+
+// ---------- Module 8: WhatsApp to parents ----------
+
+export function listMessagePlans() {
+  return apiRequest<MessagePlan[]>("/api/admin/whatsapp/plans");
+}
+
+export function createMessagePlan(input: { name: string; price: number; messagesPerMonth: number; isActive: boolean }) {
+  return apiRequest<MessagePlan>("/api/admin/whatsapp/plans", { method: "POST", body: input });
+}
+
+export function updateMessagePlan(planId: number, input: { name: string; price: number; messagesPerMonth: number; isActive: boolean }) {
+  return apiRequest<MessagePlan>(`/api/admin/whatsapp/plans/${planId}`, { method: "PUT", body: input });
+}
+
+export function listMessageTeachers() {
+  return apiRequest<MessageTeacher[]>("/api/admin/whatsapp/teachers");
+}
+
+export function activateMessagePlan(tenantId: number, planId: number, note: string | null) {
+  return apiRequest<MessageTeacher>(`/api/admin/whatsapp/teachers/${tenantId}/activate`, { method: "POST", body: { planId, note } });
+}
+
+export function stopMessagePlan(tenantId: number) {
+  return apiRequest<void>(`/api/admin/whatsapp/teachers/${tenantId}/stop`, { method: "POST" });
+}
+
+export function getWhatsApp() {
+  return apiRequest<WhatsAppStatus>("/api/whatsapp");
+}
+
+export function saveWhatsAppSettings(settings: WhatsAppSettings) {
+  return apiRequest<WhatsAppSettings>("/api/whatsapp/settings", { method: "PUT", body: settings });
+}
+
+export function listParentMessages(kind: string | null, status: string | null, pageIndex: number) {
+  return apiRequest<Paginated<ParentMessage>>(`/api/whatsapp/messages${toQuery({ kind, status, pageIndex })}`);
 }
 
 // ---------- Module 7: points, leaderboards, analytics ----------

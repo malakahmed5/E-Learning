@@ -46,6 +46,7 @@ export function teacherNavItems(role: Role, permissions: Permission[] | null = n
   items.push({ to: "/leaderboard", label: "teacher.nav.leaderboard" });
 
   if (role === "Teacher") {
+    items.push({ to: "/whatsapp", label: "teacher.nav.whatsapp" });
     items.push({ to: "/my-page", label: "teacher.nav.myPage" });
     items.push({ to: "/assistants", label: "teacher.nav.assistants" });
     items.push({ to: "/activity", label: "teacher.nav.activity" });

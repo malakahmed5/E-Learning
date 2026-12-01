@@ -35,7 +35,7 @@ Last updated: 2026-11-30
 | 5 | Exams, homework, quiz after homework, grading with teacher approval, anti-cheat | 2 | DONE (AI parts are Module 6, WhatsApp parts Module 8): decisions in docs/12; question bank and Word/Excel import, homework, quiz and lock, board, online exams, PDF exams, grading, approval, honour board |
 | 6 | AI: question generation, essay grading, chatbot (needs AI provider key) | 5 | DONE with the fake AI (works for real once the OpenAI key is set): decisions in docs/13; packages, chapter booklet, question generation, grade suggestions, chatbot for students and teachers |
 | 7 | Points, leaderboards, teacher analytics dashboard | 4, 5 | DONE: decisions in docs/14; points from attendance, on-time homework and marks; top 10 of the year + top 3 per group (month and term); analytics; follow-up list |
-| 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | NOT STARTED |
+| 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | DONE with a fake sender (the real service is chosen later): decisions in docs/15; packages, teacher's number, absence / missed homework / exam grade / monthly report, on/off per kind, message log |
 | 9 | Recorded videos with watermark, live classes (needs video/live provider) | 2, 3 | NOT STARTED |
 | 10 | Online payment (needs Paymob account) | 3 | NOT STARTED |
 | 11 | Platform Owner Dashboard (owner request of 2026-11-22): built in parts, each part after the module that produces its data | see below | NOT STARTED (teacher list and on/off already exist from Module 1) |
@@ -249,6 +249,15 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 8 (2026-12-01): WhatsApp messages to parents — IMPLEMENTED (fake sender)
+
+- Decisions: docs/15 (service chosen later; each teacher's own number; a separate monthly WhatsApp package like the AI ones; used up = stop and tell the teacher; each kind on/off; the teacher's month-end day for the report).
+- Hub migration `WhatsAppPackages`: `message_plans`, `message_subscriptions` (guarded `messages_used`). Teacher-database migration `WhatsAppMessages`: `parent_messages` (kind, status Sent / Failed / NoPackage / NoNumber, unique `event_key` so an event is never sent twice), and in `teacher_settings`: WhatsApp number, four on/off switches (on for existing teachers), report day (0 = last day).
+- `ParentMessenger`: only parents with consent; one message per event key; takes one message from the month (given back when the send fails). Hooks: closing a lesson → absences; approving an exam → the grade (first approval). `ParentMessagesJob` (hosted service, every 15 minutes, all active teachers; off in the integration tests with `WhatsApp:RunJob=false`): homework closed in the last 7 days with nothing handed in (activated students, no open extension), and the monthly report on the teacher's month-end day from 6 pm Cairo time (attendance, homework, exam average, points and place).
+- `IWhatsAppSender` + `FakeWhatsAppSender` (keeps the messages; numbers ending in 0000 fail, to try failures). Owner `/api/admin/whatsapp/*`; teacher `/api/whatsapp` (status, `PUT settings`, `GET messages` with kind/status filters). A message problem never fails the click that caused it.
+- Website: owner "باقات الواتساب"; teacher "واتساب أولياء الأمور" (package, alert for not-sent messages, number, kinds, month-end day, log).
+- Tests: unit 185 (+3), integration 282 (+6, `WhatsAppTests`), frontend 43, browser 01–13 + screenshots all passing (`web/e2e/13-whatsapp.spec.ts`, 2 new).
+
 ## Module 7 (2026-12-01): points, leaderboards, analytics — IMPLEMENTED
 
 - Decisions: docs/14.

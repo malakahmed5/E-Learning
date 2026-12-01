@@ -3200,3 +3200,31 @@ html[dir="rtl"] .board-table .board-name {
   align-items: center;
   gap: 8px;
 }
+
+/* ---------- Module 8: WhatsApp log ---------- */
+
+.wa-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.wa-message {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.wa-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.wa-text {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}

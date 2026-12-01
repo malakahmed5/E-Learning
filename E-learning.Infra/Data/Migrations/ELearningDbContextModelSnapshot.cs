@@ -1763,15 +1763,42 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("payment_mode");
 
+                    b.Property<int>("ReportDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("report_day");
+
+                    b.Property<bool>("SendAbsence")
+                        .HasColumnType("boolean")
+                        .HasColumnName("send_absence");
+
+                    b.Property<bool>("SendExamGrade")
+                        .HasColumnType("boolean")
+                        .HasColumnName("send_exam_grade");
+
+                    b.Property<bool>("SendMissedHomework")
+                        .HasColumnType("boolean")
+                        .HasColumnName("send_missed_homework");
+
+                    b.Property<bool>("SendMonthlyReport")
+                        .HasColumnType("boolean")
+                        .HasColumnName("send_monthly_report");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("whats_app_number");
 
                     b.HasKey("Id")
                         .HasName("pk_teacher_settings");
 
                     b.ToTable("teacher_settings", null, t =>
                         {
+                            t.HasCheckConstraint("ck_teacher_settings_report_day", "report_day BETWEEN 0 AND 28");
+
                             t.HasCheckConstraint("ck_teacher_settings_single_row", "id = 1");
                         });
                 });
@@ -2138,6 +2165,79 @@ namespace ELearning.Infrastructure.Data.Migrations
                     b.ToTable("monthly_payments", null, t =>
                         {
                             t.HasCheckConstraint("ck_monthly_payments_first_day", "EXTRACT(DAY FROM month) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.ParentMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("event_key");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("ToNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_number");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_parent_messages");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_parent_messages_created_at");
+
+                    b.HasIndex("EventKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_parent_messages_event_key");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_parent_messages_student_id");
+
+                    b.ToTable("parent_messages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_parent_messages_kind", "kind BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_parent_messages_status", "status BETWEEN 1 AND 4");
                         });
                 });
 
@@ -2732,6 +2832,18 @@ namespace ELearning.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_monthly_payments_students_student_id");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ELearning.Core.Entities.Tracking.ParentMessage", b =>
+                {
+                    b.HasOne("ELearning.Core.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_parent_messages_students_student_id");
 
                     b.Navigation("Student");
                 });

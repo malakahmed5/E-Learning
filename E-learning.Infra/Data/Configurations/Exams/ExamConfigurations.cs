@@ -54,6 +54,26 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
         }
     }
 
+    public class ParentMessageConfiguration : IEntityTypeConfiguration<ELearning.Core.Entities.Tracking.ParentMessage>
+    {
+        public void Configure(EntityTypeBuilder<ELearning.Core.Entities.Tracking.ParentMessage> builder)
+        {
+            builder.Property(m => m.ToNumber).HasMaxLength(20).IsRequired();
+            builder.Property(m => m.Text).HasMaxLength(2000).IsRequired();
+            builder.Property(m => m.Error).HasMaxLength(500);
+            builder.Property(m => m.EventKey).HasMaxLength(100).IsRequired();
+            // One message per event, even when two requests handle it at the same moment.
+            builder.HasIndex(m => m.EventKey).IsUnique();
+            builder.HasIndex(m => m.CreatedAt);
+            builder.HasOne(m => m.Student).WithMany().HasForeignKey(m => m.StudentId).OnDelete(DeleteBehavior.Cascade);
+            builder.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_parent_messages_kind", "kind BETWEEN 1 AND 4");
+                t.HasCheckConstraint("ck_parent_messages_status", "status BETWEEN 1 AND 4");
+            });
+        }
+    }
+
     public class ExamPaperConfiguration : IEntityTypeConfiguration<ExamPaper>
     {
         public void Configure(EntityTypeBuilder<ExamPaper> builder)

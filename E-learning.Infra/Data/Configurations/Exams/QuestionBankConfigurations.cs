@@ -28,6 +28,15 @@ namespace ELearning.Infrastructure.Data.Configurations.Exams
         }
     }
 
+    public class TeacherSettingsWhatsAppConfiguration : IEntityTypeConfiguration<ELearning.Core.Entities.Settings.TeacherSettings>
+    {
+        public void Configure(EntityTypeBuilder<ELearning.Core.Entities.Settings.TeacherSettings> builder)
+        {
+            builder.Property(s => s.WhatsAppNumber).HasMaxLength(20);
+            builder.ToTable(t => t.HasCheckConstraint("ck_teacher_settings_report_day", "report_day BETWEEN 0 AND 28"));
+        }
+    }
+
     public class QuestionConfiguration : IEntityTypeConfiguration<Question>
     {
         public void Configure(EntityTypeBuilder<Question> builder)

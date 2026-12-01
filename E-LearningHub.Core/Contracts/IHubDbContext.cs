@@ -21,6 +21,8 @@ namespace ELearningHub.Core.Contracts
         DbSet<AiPlan> AiPlans { get; }
         DbSet<AiSubscription> AiSubscriptions { get; }
         DbSet<AiUsage> AiUsages { get; }
+        DbSet<MessagePlan> MessagePlans { get; }
+        DbSet<MessageSubscription> MessageSubscriptions { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }

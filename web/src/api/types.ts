@@ -600,6 +600,62 @@ export interface AiTeacher {
   current: AiPeriod | null;
 }
 
+// ---------- Module 8: WhatsApp to parents ----------
+
+export interface MessagePlan {
+  id: number;
+  name: string;
+  price: number;
+  messagesPerMonth: number;
+  isActive: boolean;
+  activeTeachers: number;
+}
+
+export interface MessagePeriod {
+  id: number;
+  planName: string;
+  price: number;
+  startsAt: string;
+  endsAt: string;
+  messagesLimit: number;
+  messagesUsed: number;
+  source: string;
+  note: string | null;
+}
+
+export interface MessageTeacher {
+  tenantId: number;
+  displayName: string;
+  slug: string;
+  current: MessagePeriod | null;
+}
+
+export interface WhatsAppSettings {
+  number: string | null;
+  sendAbsence: boolean;
+  sendMissedHomework: boolean;
+  sendExamGrade: boolean;
+  sendMonthlyReport: boolean;
+  reportDay: number;
+}
+
+export interface WhatsAppStatus {
+  current: MessagePeriod | null;
+  settings: WhatsAppSettings;
+  notSentThisMonth: number;
+  sentThisMonth: number;
+}
+
+export interface ParentMessage {
+  id: number;
+  at: string;
+  studentName: string;
+  kind: "Absence" | "MissedHomework" | "ExamGrade" | "MonthlyReport";
+  status: "Sent" | "Failed" | "NoPackage" | "NoNumber";
+  toNumber: string;
+  text: string;
+}
+
 // ---------- Module 7: points, leaderboards, analytics ----------
 
 export interface PointsSettings {

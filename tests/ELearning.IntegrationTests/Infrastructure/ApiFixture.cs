@@ -65,6 +65,8 @@ namespace ELearning.IntegrationTests.Infrastructure
                 ["SeedAdmin__Email"] = AdminEmail,
                 // Tests call the login endpoints many times; the limit must not get in the way.
                 ["RateLimiting__AuthCallsPerMinute"] = "100000",
+                // Module 8: the WhatsApp job runs only when a test asks for it (ParentMessagesJob.RunOnceAsync).
+                ["WhatsApp__RunJob"] = "false",
             };
 
             foreach (var setting in _settings)

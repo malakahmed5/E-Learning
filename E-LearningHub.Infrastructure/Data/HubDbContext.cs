@@ -23,6 +23,8 @@ namespace ELearningHub.Infrastructure.Data
         public DbSet<AiPlan> AiPlans => Set<AiPlan>();
         public DbSet<AiSubscription> AiSubscriptions => Set<AiSubscription>();
         public DbSet<AiUsage> AiUsages => Set<AiUsage>();
+        public DbSet<MessagePlan> MessagePlans => Set<MessagePlan>();
+        public DbSet<MessageSubscription> MessageSubscriptions => Set<MessageSubscription>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

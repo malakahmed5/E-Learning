@@ -16,6 +16,8 @@ import { TeachersPage } from "./pages/admin/TeachersPage";
 import { CodesPage } from "./pages/admin/CodesPage";
 import { TermsPage } from "./pages/admin/TermsPage";
 import { AiPlansPage } from "./pages/admin/AiPlansPage";
+import { MessagePlansPage } from "./pages/admin/MessagePlansPage";
+import { WhatsAppPage } from "./pages/teacher/WhatsAppPage";
 import { AiPage } from "./pages/teacher/AiPage";
 import { ActivityLogPage } from "./pages/teacher/ActivityLogPage";
 import { BoardPage } from "./pages/teacher/BoardPage";
@@ -79,6 +81,8 @@ function AppRoutes() {
       <Route path="/admin/teachers" element={<RequireAdmin><TeachersPage /></RequireAdmin>} />
       <Route path="/admin/terms" element={<RequireAdmin><TermsPage /></RequireAdmin>} />
       <Route path="/admin/ai" element={<RequireAdmin><AiPlansPage /></RequireAdmin>} />
+      <Route path="/admin/whatsapp" element={<RequireAdmin><MessagePlansPage /></RequireAdmin>} />
+      <Route path="/whatsapp" element={<RequireRole roles={["Teacher"]}><WhatsAppPage /></RequireRole>} />
       <Route path="/ai" element={<RequireRole roles={["Teacher", "Assistant"]}><AiPage /></RequireRole>} />
       <Route path="/ai/chat" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><ChatPage /></Suspense></RequireRole>} />
       <Route path="/leaderboard" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><LeaderboardPage /></Suspense></RequireRole>} />

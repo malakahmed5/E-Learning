@@ -27,12 +27,14 @@ namespace ELearning.Services.Tracking
         private readonly IELearningDbContext _database;
         private readonly ICurrentUser _currentUser;
         private readonly TimeProvider _clock;
+        private readonly ELearning.Services.Messaging.ParentMessageHooks _messages;
 
-        public TrackingBoardService(IELearningDbContext database, ICurrentUser currentUser, TimeProvider clock)
+        public TrackingBoardService(IELearningDbContext database, ICurrentUser currentUser, TimeProvider clock, ELearning.Services.Messaging.ParentMessageHooks messages)
         {
             _database = database;
             _currentUser = currentUser;
             _clock = clock;
+            _messages = messages;
         }
 
         public async Task<Result<BoardDto>> GetBoardAsync(BoardQuery query)
@@ -299,6 +301,8 @@ namespace ELearning.Services.Tracking
                 markedAbsent = emptyStudentIds.Count;
             });
 
+            // Module 8 (W6): a WhatsApp message to the parent of each absent student (once per lesson).
+            await _messages.LessonClosedAsync(group.Id, request.Date);
             return new CloseLessonResponse { MarkedAbsent = markedAbsent };
         }
 

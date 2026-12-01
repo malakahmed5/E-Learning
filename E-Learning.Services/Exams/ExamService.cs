@@ -16,12 +16,14 @@ namespace ELearning.Services.Exams
         private readonly IELearningDbContext _database;
         private readonly ICurrentUser _currentUser;
         private readonly TimeProvider _clock;
+        private readonly ELearning.Services.Messaging.ParentMessageHooks _messages;
 
-        public ExamService(IELearningDbContext database, ICurrentUser currentUser, TimeProvider clock)
+        public ExamService(IELearningDbContext database, ICurrentUser currentUser, TimeProvider clock, ELearning.Services.Messaging.ParentMessageHooks messages)
         {
             _database = database;
             _currentUser = currentUser;
             _clock = clock;
+            _messages = messages;
         }
 
         public async Task<Result<ExamDto>> CreateAsync(CreateExamRequest request)
@@ -366,6 +368,10 @@ namespace ELearning.Services.Exams
             attempt.ApprovedAt = UtcNow();
             attempt.ApprovedByUserId = _currentUser.TenantUserId;
             await _database.SaveChangesAsync();
+
+            // Module 8 (W6, E16): the grade to the parent on WhatsApp after approval.
+            var title = await _database.Exams.Where(e => e.Id == attempt.ExamId).Select(e => e.Title).FirstAsync();
+            await _messages.ExamApprovedAsync(attempt.StudentId, attempt.ExamId, title, attempt.Score.Value, attempt.MaxScore);
             return await GetAttemptAsync(attemptId);
         }
 

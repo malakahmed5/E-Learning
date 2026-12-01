@@ -36,6 +36,16 @@ namespace ELearning.Core.Entities.Settings
         public int FollowUpMissedHomeworks { get; set; } = DefaultFollowUpMissedHomeworks;
         public int FollowUpGradePercent { get; set; } = DefaultFollowUpGradePercent;
 
+        // Module 8 (docs/15: W2, W7, W8): WhatsApp messages to parents.
+        // The teacher's own WhatsApp number; null until connected.
+        public string? WhatsAppNumber { get; set; }
+        public bool SendAbsence { get; set; } = true;
+        public bool SendMissedHomework { get; set; } = true;
+        public bool SendExamGrade { get; set; } = true;
+        public bool SendMonthlyReport { get; set; } = true;
+        // The day the teacher's month ends (1–28); 0 = the last day of the month.
+        public int ReportDay { get; set; }
+
         public const int DefaultAttendancePoints = 1;
         public const int DefaultHomeworkOnTimePoints = 2;
         public const int DefaultHomeworkMarkPoints = 3;

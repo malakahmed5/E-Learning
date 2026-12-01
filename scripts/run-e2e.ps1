@@ -137,6 +137,7 @@ try {
             @{ File = "11-ai.spec.ts"; Grep = "owner makes a package|uploads a booklet|suggests a grade" },
             @{ File = "11-ai.spec.ts"; Grep = "daily chatbot limit|until the daily limit" },
             @{ File = "12-points.spec.ts"; Grep = "leaderboard, the analytics|own place" },
+            @{ File = "13-whatsapp.spec.ts"; Grep = "WhatsApp package|connects a number" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

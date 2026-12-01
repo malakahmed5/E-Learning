@@ -78,6 +78,8 @@ test("owner pages", async ({ browser }) => {
   await shot(page, "15-owner-terms");
   await page.getByRole("link", { name: "باقات الذكاء الاصطناعي" }).click();
   await shot(page, "48-owner-ai-packages");
+  await page.getByRole("link", { name: "باقات الواتساب" }).click();
+  await shot(page, "57-owner-whatsapp-packages");
   await page.context().close();
 });
 
@@ -113,6 +115,7 @@ test("teacher pages", async ({ browser }) => {
     ["المساعد الذكي", "52-teacher-chat"],
     ["المتصدرين", "53-leaderboard"],
     ["الإحصائيات", "54-analytics"],
+    ["واتساب أولياء الأمور", "56-teacher-whatsapp"],
     ["صفحتي", "31-teacher-my-page"],
     ["المساعدون", "32-teacher-assistants"],
   ] as const) {

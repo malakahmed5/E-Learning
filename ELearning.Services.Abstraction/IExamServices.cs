@@ -142,6 +142,24 @@ namespace ELearning.Services.Abstraction
         Task<ELearning.Shared.DTOs.Points.AnalyticsDto> GetAsync(DateOnly? month);
     }
 
+    // Module 8 (docs/15): WhatsApp packages (owner) and the teacher's WhatsApp page.
+    public interface IMessagePackageService
+    {
+        Task<List<ELearning.Shared.DTOs.Messaging.MessagePlanDto>> ListPlansAsync();
+        Task<Result<ELearning.Shared.DTOs.Messaging.MessagePlanDto>> SavePlanAsync(int? planId, ELearning.Shared.DTOs.Messaging.SaveMessagePlanRequest request);
+        Task<List<ELearning.Shared.DTOs.Messaging.MessageTeacherDto>> ListTeachersAsync();
+        Task<Result<ELearning.Shared.DTOs.Messaging.MessageTeacherDto>> ActivateAsync(int tenantId, ELearning.Shared.DTOs.Messaging.ActivateMessagePlanRequest request);
+        Task<Result> StopAsync(int tenantId);
+        Task<ELearning.Shared.DTOs.Messaging.MessagePeriodDto?> CurrentForAsync(int tenantId);
+    }
+
+    public interface IWhatsAppService
+    {
+        Task<ELearning.Shared.DTOs.Messaging.WhatsAppStatusDto> StatusAsync();
+        Task<ELearning.Shared.DTOs.Messaging.WhatsAppSettingsDto> SaveSettingsAsync(ELearning.Shared.DTOs.Messaging.WhatsAppSettingsDto request);
+        Task<PaginatedResult<ELearning.Shared.DTOs.Messaging.ParentMessageDto>> MessagesAsync(string? kind, string? status, int pageIndex);
+    }
+
     // Module 5, phase 3: online exams, student side.
     public interface IMyExamService
     {

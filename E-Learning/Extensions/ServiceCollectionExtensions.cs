@@ -219,6 +219,17 @@ namespace ELearning.API.Extensions
             // Module 7: points, leaderboards, analytics.
             services.AddScoped<IPointsService, ELearning.Services.Points.PointsService>();
             services.AddScoped<IAnalyticsService, ELearning.Services.Points.AnalyticsService>();
+
+            // Module 8: WhatsApp to parents. The sending service is chosen later (docs/15: W1): a fake one until then.
+            services.Configure<ELearning.Services.Messaging.WhatsAppOptions>(configuration.GetSection("WhatsApp"));
+            services.AddSingleton<ELearning.Services.Messaging.FakeWhatsAppSender>();
+            services.AddSingleton<ELearning.Services.Messaging.IWhatsAppSender>(provider => provider.GetRequiredService<ELearning.Services.Messaging.FakeWhatsAppSender>());
+            services.AddScoped<ELearning.Services.Messaging.ParentMessenger>();
+            services.AddScoped<ELearning.Services.Messaging.ParentMessageHooks>();
+            services.AddScoped<IMessagePackageService, ELearning.Services.Messaging.MessagePackageService>();
+            services.AddScoped<IWhatsAppService, ELearning.Services.Messaging.WhatsAppService>();
+            if (configuration.GetValue("WhatsApp:RunJob", true))
+                services.AddHostedService<ELearning.API.Messaging.ParentMessagesJob>();
             var aiSection = configuration.GetSection("Ai");
             services.Configure<ELearning.Services.Ai.AiOptions>(aiSection);
             var aiOptions = aiSection.Get<ELearning.Services.Ai.AiOptions>() ?? new ELearning.Services.Ai.AiOptions();
