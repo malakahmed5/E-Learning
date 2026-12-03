@@ -36,6 +36,7 @@ namespace ELearningHub.Infrastructure.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<Code> builder)
         {
+            builder.Property(c => c.UsedPrice).HasPrecision(10, 2);
             builder.Property(c => c.Value).HasMaxLength(12).IsFixedLength().IsRequired();
 
             // Mapped to PostgreSQL's xmin system column, so no extra column is created.

@@ -34,6 +34,13 @@ namespace ELearning.Services.Abstraction
 namespace ELearning.Services.Abstraction
 {
     // The owner's dashboard: numbers, teachers and security.
+    public interface IFinanceService
+    {
+        Task<ELearning.Shared.DTOs.Admin.FinanceDto> GetAsync(DateOnly? month);
+        Task<Result<ELearning.Shared.DTOs.Admin.ExpenseDto>> AddExpenseAsync(ELearning.Shared.DTOs.Admin.SaveExpenseRequest request);
+        Task<Result> DeleteExpenseAsync(int expenseId);
+    }
+
     public interface IOwnerDashboardService
     {
         Task<ELearning.Shared.DTOs.Admin.DashboardOverviewDto> GetOverviewAsync();

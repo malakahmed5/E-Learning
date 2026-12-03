@@ -191,6 +191,7 @@ function navIconKey(to: string): string {
     "/analytics": "analytics",
     "/leaderboard": "trophy",
     "/ai/chat": "chat",
+    "/admin/finance": "analytics",
     "/admin/ai": "ai",
   };
   return keys[to] ?? "dot";

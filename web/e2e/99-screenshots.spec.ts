@@ -80,6 +80,8 @@ test("owner pages", async ({ browser }) => {
   await shot(page, "48-owner-ai-packages");
   await page.getByRole("link", { name: "باقات الواتساب" }).click();
   await shot(page, "57-owner-whatsapp-packages");
+  await page.getByRole("link", { name: "الإدارة المالية" }).click();
+  await shot(page, "58-owner-finance");
   await page.context().close();
 });
 

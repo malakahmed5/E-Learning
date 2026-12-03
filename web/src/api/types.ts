@@ -600,6 +600,26 @@ export interface AiTeacher {
   current: AiPeriod | null;
 }
 
+// ---------- Module 11: the owner's money ----------
+
+export interface Expense {
+  id: number;
+  date: string;
+  title: string;
+  amount: number;
+}
+
+export interface Finance {
+  month: string;
+  paidCodes: number;
+  income: number;
+  expenses: number;
+  net: number;
+  months: { month: string; income: number; expenses: number; net: number }[];
+  teachers: { tenantId: number; displayName: string; students: number; newStudents: number; paidCodes: number; income: number }[];
+  expenseList: Expense[];
+}
+
 // ---------- Module 8: WhatsApp to parents ----------
 
 export interface MessagePlan {

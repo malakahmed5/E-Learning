@@ -63,6 +63,9 @@ namespace ELearningHub.Core.Entities
 
         public DateTime? UsedAt { get; set; }
 
+        // The platform fee on the day a paid code was used (docs/16: O6), so old income never changes with the fee.
+        public decimal? UsedPrice { get; set; }
+
         // The teacher's staff noted that they gave this code to someone (for example the student's name).
         public DateTime? HandedOutAt { get; set; }
         public string? HandedOutNote { get; set; }

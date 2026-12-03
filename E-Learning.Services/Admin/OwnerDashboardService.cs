@@ -65,7 +65,7 @@ namespace ELearning.Services.Admin
                 FreeWeekCodesUsed = codeCounts.FreeWeek,
                 PaidCodesUsed = codeCounts.Paid,
                 MonthlyFee = _platform.StudentMonthlyFee,
-                ExpectedIncome = codeCounts.Paid * _platform.StudentMonthlyFee,
+                ExpectedIncome = codeCounts.Income,
                 NewStudentsByWeek = await NewStudentsByWeekAsync(now),
             };
 
@@ -124,7 +124,7 @@ namespace ELearning.Services.Admin
                     Groups = numbers?.Groups,
                     FreeWeekCodesUsed = codes.FreeWeek,
                     PaidCodesUsed = codes.Paid,
-                    ExpectedIncome = codes.Paid * _platform.StudentMonthlyFee,
+                    ExpectedIncome = codes.Income,
                 });
             }
             return result;
@@ -215,7 +215,7 @@ namespace ELearning.Services.Admin
             return Result.Ok();
         }
 
-        private sealed record CodeCounts(int FreeWeek, int Paid);
+        private sealed record CodeCounts(int FreeWeek, int Paid, decimal Income);
 
         // Codes used, all teachers or one teacher.
         private async Task<CodeCounts> CodeCountsAsync(int? tenantId)
@@ -224,14 +224,16 @@ namespace ELearning.Services.Admin
             if (tenantId is not null)
                 used = used.Where(c => c.UsedInTenantId == tenantId);
 
+            var fee = _platform.StudentMonthlyFee;
             var byType = await used
                 .GroupBy(c => c.Batch.Type)
-                .Select(g => new { Type = g.Key, Count = g.Count() })
+                .Select(g => new { Type = g.Key, Count = g.Count(), Income = g.Sum(c => c.UsedPrice ?? fee) })
                 .ToListAsync();
 
             return new CodeCounts(
                 byType.Where(x => x.Type == CodeType.FreeWeek).Sum(x => x.Count),
-                byType.Where(x => x.Type == CodeType.Subscription30).Sum(x => x.Count));
+                byType.Where(x => x.Type == CodeType.Subscription30).Sum(x => x.Count),
+                byType.Where(x => x.Type == CodeType.Subscription30).Sum(x => x.Income));
         }
 
         private async Task<List<WeekCountDto>> NewStudentsByWeekAsync(DateTime now)

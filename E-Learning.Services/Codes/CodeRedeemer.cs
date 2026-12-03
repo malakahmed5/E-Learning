@@ -27,9 +27,11 @@ namespace ELearning.Services.Codes
         private readonly IHubDbContext _hub;
         private readonly TimeProvider _clock;
         private readonly ILogger<CodeRedeemer> _logger;
+        private readonly decimal _fee;
 
-        public CodeRedeemer(IHubDbContext hub, TimeProvider clock, ILogger<CodeRedeemer> logger)
+        public CodeRedeemer(IHubDbContext hub, TimeProvider clock, ILogger<CodeRedeemer> logger, Microsoft.Extensions.Options.IOptions<ELearning.Services.Options.PlatformOptions> platform)
         {
+            _fee = platform.Value.StudentMonthlyFee;
             _hub = hub;
             _clock = clock;
             _logger = logger;
@@ -78,6 +80,7 @@ namespace ELearning.Services.Codes
 
             // ----- Step 2: claim the code -----
             // "WHERE status = Available" is what makes this safe: only one request can change the row.
+            var price = code.Batch.Type == CodeType.Subscription30 ? _fee : (decimal?)null;
             var claimedRows = await _hub.Codes
                 .Where(c => c.Id == code.Id && c.Status == CodeStatus.Available)
                 .ExecuteUpdateAsync(update => update
@@ -85,6 +88,7 @@ namespace ELearning.Services.Codes
                     .SetProperty(c => c.UsedByAccountId, (int?)accountId)
                     .SetProperty(c => c.UsedInTenantId, (int?)tenantId)
                     .SetProperty(c => c.UsedAt, (DateTime?)now)
+                    .SetProperty(c => c.UsedPrice, price)
                     .SetProperty(c => c.UpdatedAt, (DateTime?)now));
 
             if (claimedRows == 0)
@@ -126,6 +130,7 @@ namespace ELearning.Services.Codes
                         .SetProperty(c => c.Status, CodeStatus.Available)
                         .SetProperty(c => c.UsedByAccountId, (int?)null)
                         .SetProperty(c => c.UsedInTenantId, (int?)null)
+                        .SetProperty(c => c.UsedPrice, (decimal?)null)
                         .SetProperty(c => c.UsedAt, (DateTime?)null));
 
                 return CodeErrors.RedeemFailed;

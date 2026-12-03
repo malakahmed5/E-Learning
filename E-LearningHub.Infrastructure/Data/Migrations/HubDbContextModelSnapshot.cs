@@ -454,6 +454,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("used_in_tenant_id");
 
+                    b.Property<decimal?>("UsedPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("used_price");
+
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -598,6 +603,54 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_device_resets_account_id_academic_term_id");
 
                     b.ToTable("device_resets", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.Expense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("CreatedByAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by_account_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expenses");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("ix_expenses_date");
+
+                    b.ToTable("expenses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_expenses_amount", "amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.HubAuditLog", b =>

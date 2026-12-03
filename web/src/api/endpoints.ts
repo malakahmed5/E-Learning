@@ -13,6 +13,8 @@ import type {
   Analytics,
   Leaderboard,
   PointsSettings,
+  Expense,
+  Finance,
   MessagePlan,
   MessageTeacher,
   ParentMessage,
@@ -749,6 +751,20 @@ export function chapterMaterialUrl(chapterId: number) {
 
 export function deleteChapterMaterial(chapterId: number) {
   return apiRequest<void>(`/api/ai/chapters/${chapterId}/material`, { method: "DELETE" });
+}
+
+// ---------- Module 11: the owner's money ----------
+
+export function getFinance(month: string) {
+  return apiRequest<Finance>(`/api/admin/finance${toQuery({ month })}`);
+}
+
+export function addExpense(input: { date: string; title: string; amount: number }) {
+  return apiRequest<Expense>("/api/admin/finance/expenses", { method: "POST", body: input });
+}
+
+export function deleteExpense(expenseId: number) {
+  return apiRequest<void>(`/api/admin/finance/expenses/${expenseId}`, { method: "DELETE" });
 }
 
 // ---------- Module 8: WhatsApp to parents ----------

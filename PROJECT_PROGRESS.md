@@ -249,6 +249,14 @@ A separate area for the platform owner, never reachable by teachers. It will be 
 | Platform configuration, system monitoring | after the providers exist; secrets must never reach the frontend |
 
 Existing today from Module 1: admin login with two-factor, list of teachers, register teacher, turn a teacher on or off, new invite code, academic terms.
+## Module 11, phase 1 (2026-12-03): the owner's money — IMPLEMENTED
+
+- Decisions: docs/16. Income = paid (30-day) codes on the day they are used; packages and lesson cash are not counted.
+- Hub migration `OwnerFinance`: `codes.used_price` (the fee of the day; old paid codes set to 50, the only fee so far; the dashboard uses it too, so changing the fee no longer changes past income) and `expenses`.
+- `GET /api/admin/finance?month=yyyy-MM`, `POST|DELETE /api/admin/finance/expenses`; owner only, changes written to the platform log. Months follow Egypt's calendar. Website: "الإدارة المالية".
+- Tests: `FinanceTests` (3), `web/e2e/14-finance.spec.ts` (1). TOTALS11
+- Next: the teacher's full page and growth charts (with package status), then support for teachers and students.
+
 ## Module 8 (2026-12-01): WhatsApp messages to parents — IMPLEMENTED (fake sender)
 
 - Decisions: docs/15 (service chosen later; each teacher's own number; a separate monthly WhatsApp package like the AI ones; used up = stop and tell the teacher; each kind on/off; the teacher's month-end day for the report).
