@@ -2964,6 +2964,19 @@ html[dir="rtl"] .board-table .board-name {
   margin: 0 0 6px;
 }
 
+/* ---------- Module 11: support ---------- */
+
+.nav-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.75rem;
+  line-height: 20px;
+  text-align: center;
+}
+
 /* ---------- Module 6: chatbot ---------- */
 
 .chat-layout {

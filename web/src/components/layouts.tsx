@@ -13,6 +13,7 @@ import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/ar";
 import { can } from "../pages/teacher/teacherNav";
 import { AlertsBell } from "./AlertsBell";
+import { useSupportUnread } from "./supportUnread";
 import { LanguageSwitch } from "./ui";
 
 // ---------- Icons (decorative, 24x24 line icons) ----------
@@ -191,6 +192,8 @@ function navIconKey(to: string): string {
     "/analytics": "analytics",
     "/leaderboard": "trophy",
     "/ai/chat": "chat",
+    "/support": "chat",
+    "/admin/support": "chat",
     "/admin/finance": "analytics",
     "/admin/ai": "ai",
   };
@@ -280,6 +283,9 @@ export function AppLayout({ navItems, children }: { navItems: NavItem[]; childre
   const navigate = useNavigate();
   const location = useLocation();
   const navRef = useRef<HTMLElement>(null);
+  // Counted only where the menu shows it (students see it on their home page).
+  const supportArea = !session || session.account.mustChangePassword || navItems.length === 0 ? null : session.activeMembership ? "member" : session.account.isPlatformAdmin ? "owner" : null;
+  const supportUnread = useSupportUnread(supportArea, session?.activeMembership?.tenantId);
 
   // On a phone the menu scrolls sideways: keep the current page's link in view.
   useEffect(() => {
@@ -373,6 +379,7 @@ export function AppLayout({ navItems, children }: { navItems: NavItem[]; childre
                   <Icon size={22}>{NAV_ICONS[navIconKey(item.to)]}</Icon>
                 </span>
                 <span className="nav-label">{t(item.label)}</span>
+                {supportUnread > 0 && item.label === "support.title" && <> <span className="nav-count">{supportUnread}</span></>}
               </NavLink>
             ))}
           </nav>

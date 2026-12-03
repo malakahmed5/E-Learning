@@ -38,7 +38,7 @@ Last updated: 2026-11-30
 | 8 | Parent weekly WhatsApp report (needs WhatsApp provider) | 4, 5 | DONE with a fake sender (the real service is chosen later): decisions in docs/15; packages, teacher's number, absence / missed homework / exam grade / monthly report, on/off per kind, message log |
 | 9 | Recorded videos with watermark, live classes (needs video/live provider) | 2, 3 | NOT STARTED |
 | 10 | Online payment (needs Paymob account) | 3 | NOT STARTED |
-| 11 | Platform Owner Dashboard (owner request of 2026-11-22): built in parts, each part after the module that produces its data | see below | NOT STARTED (teacher list and on/off already exist from Module 1) |
+| 11 | Platform Owner Dashboard (owner request of 2026-11-22): built in parts, each part after the module that produces its data | see below | DONE: finance, teacher page and growth, support (docs/16) |
 | X | Cross-cutting: mock server for external providers, performance tests, final QA report, UI PDF | all | NOT STARTED |
 
 ## Module 0 — Foundation — COMPLETE
@@ -255,6 +255,7 @@ Existing today from Module 1: admin login with two-factor, list of teachers, reg
 - Hub migration `OwnerFinance`: `codes.used_price` (the fee of the day; old paid codes set to 50, the only fee so far; the dashboard uses it too, so changing the fee no longer changes past income) and `expenses`.
 - `GET /api/admin/finance?month=yyyy-MM`, `POST|DELETE /api/admin/finance/expenses`; owner only, changes written to the platform log. Months follow Egypt's calendar. Website: "الإدارة المالية".
 - Tests: `FinanceTests` (3), `web/e2e/14-finance.spec.ts` (1). Totals at that commit: unit 185, integration 285, frontend 43, browser 60, all passing.
+- Phase 3 (done; unit 185, integration 293, frontend 43, browser 65, all passing): support. Hub migration `SupportTickets` (`support_tickets`, `support_messages`), `SupportService`, `/api/support` and `/api/admin/support`, pages "/support" and "/admin/support", unread number in the menu, email on each answer. A ticket is visible only to the opener and the side it was sent to. Tests: `SupportTests` (5), `web/e2e/15-support.spec.ts` (4).
 - Phase 2 (done): unit 185, integration 288, frontend 43, browser 61. In the full run 287 of 288 integration tests passed; the one failure was a timing-dependent exam test (4-second window on a busy machine), now 20 seconds, then passed 3 times alone and with its class (the full suite was not repeated). Contents: `/api/admin/dashboard/teachers/{id}` and `/growth`, page "/admin/teacher/{id}", growth charts, packages 80% used; `OwnerTeacherTests` (3).
 - Next: support for teachers and students (O3, O9–O12).
 

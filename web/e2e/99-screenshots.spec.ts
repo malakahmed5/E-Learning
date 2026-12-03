@@ -85,6 +85,10 @@ test("owner pages", async ({ browser }) => {
   await page.getByRole("link", { name: "Mr Ahmed Physics" }).click();
   await expect(page.getByRole("heading", { name: "Mr Ahmed Physics", level: 1 })).toBeVisible();
   await shot(page, "59-owner-teacher");
+  await page.getByRole("link", { name: "الدعم" }).click();
+  await page.getByRole("button", { name: /الكود مش راضي/ }).click();
+  await expect(page.getByRole("log")).toBeVisible();
+  await shot(page, "60-owner-support");
   await page.context().close();
 });
 

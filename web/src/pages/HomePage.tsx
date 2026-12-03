@@ -5,6 +5,7 @@ import type { TenantProfile } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AppLayout, PageHeader } from "../components/layouts";
 import { Alert, ErrorState, SkeletonRows } from "../components/ui";
+import { useSupportUnread } from "../components/supportUnread";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/ar";
 import { SubscriptionCard } from "./student/SubscriptionCard";
@@ -22,6 +23,7 @@ export function HomePage() {
   const [error, setError] = useState<unknown>(null);
 
   const tenantId = session?.activeMembership?.tenantId;
+  const supportUnread = useSupportUnread(session?.activeMembership?.role === "Student" ? "member" : null, tenantId);
 
   const load = useCallback(() => {
     setError(null);
@@ -105,6 +107,21 @@ export function HomePage() {
           <p className="muted">{t("chat.cardBody")}</p>
           <Link className="btn btn-primary" to="/my/chat">
             {t("chat.open")}
+          </Link>
+        </section>
+      )}
+
+      {membership.role === "Student" && (
+        <section className="card chat-card" aria-labelledby="support-card-title">
+          <h2 id="support-card-title">{t("support.title")}</h2>
+          <p className="muted">{t("support.cardBody")}</p>
+          {supportUnread > 0 && (
+            <p>
+              <span className="badge badge-warning">{t("support.newAnswers", { count: String(supportUnread) })}</span>
+            </p>
+          )}
+          <Link className="btn btn-secondary" to="/support">
+            {t("support.open")}
           </Link>
         </section>
       )}

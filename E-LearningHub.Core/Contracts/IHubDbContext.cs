@@ -22,6 +22,8 @@ namespace ELearningHub.Core.Contracts
         DbSet<AiSubscription> AiSubscriptions { get; }
         DbSet<AiUsage> AiUsages { get; }
         DbSet<Expense> Expenses { get; }
+        DbSet<SupportTicket> SupportTickets { get; }
+        DbSet<SupportMessage> SupportMessages { get; }
         DbSet<MessagePlan> MessagePlans { get; }
         DbSet<MessageSubscription> MessageSubscriptions { get; }
 

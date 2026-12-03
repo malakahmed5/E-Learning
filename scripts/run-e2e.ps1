@@ -139,6 +139,9 @@ try {
             @{ File = "12-points.spec.ts"; Grep = "leaderboard, the analytics|own place" },
             @{ File = "13-whatsapp.spec.ts"; Grep = "WhatsApp package|connects a number" },
             @{ File = "14-finance.spec.ts"; Grep = "adds an expense|full page" },
+            # The first three share the student's browser, so they run in one step.
+            @{ File = "15-support.spec.ts"; Grep = "sends a lesson problem|answers and closes|reads the answer" },
+            @{ File = "15-support.spec.ts"; Grep = "owner answers the teacher" },
             # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
             @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
             @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },

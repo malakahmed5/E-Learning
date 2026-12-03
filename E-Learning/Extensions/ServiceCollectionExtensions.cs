@@ -184,6 +184,7 @@ namespace ELearning.API.Extensions
             services.AddScoped<IBrandingService, BrandingService>();
             services.AddScoped<IOwnerTeacherService, OwnerTeacherService>();
             services.AddScoped<IFinanceService, FinanceService>();
+            services.AddScoped<ISupportService, ELearning.Services.Support.SupportService>();
             services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
             services.Configure<PlatformOptions>(configuration.GetSection("Platform"));
             services.AddScoped<IAcademicTermService, AcademicTermService>();

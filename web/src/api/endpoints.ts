@@ -15,6 +15,8 @@ import type {
   PointsSettings,
   Expense,
   OwnerGrowth,
+  SupportThread,
+  SupportTicket,
   OwnerTeacher,
   Finance,
   MessagePlan,
@@ -753,6 +755,38 @@ export function chapterMaterialUrl(chapterId: number) {
 
 export function deleteChapterMaterial(chapterId: number) {
   return apiRequest<void>(`/api/ai/chapters/${chapterId}/material`, { method: "DELETE" });
+}
+
+// ---------- Module 11: support ----------
+
+const supportArea = (asOwner: boolean) => (asOwner ? "/api/admin/support" : "/api/support");
+
+export function listMySupport() {
+  return apiRequest<SupportTicket[]>("/api/support/mine");
+}
+
+export function listSupportInbox(asOwner: boolean, closed: boolean | null, pageIndex: number) {
+  return apiRequest<Paginated<SupportTicket>>(`${supportArea(asOwner)}/inbox${toQuery({ closed: closed === null ? null : String(closed), pageIndex })}`);
+}
+
+export function getSupportUnread(asOwner: boolean) {
+  return apiRequest<{ count: number }>(`${supportArea(asOwner)}/unread`);
+}
+
+export function openSupportTicket(input: { target: "Teacher" | "Owner"; subject: string; text: string }) {
+  return apiRequest<SupportThread>("/api/support", { method: "POST", body: input });
+}
+
+export function getSupportTicket(asOwner: boolean, ticketId: number) {
+  return apiRequest<SupportThread>(`${supportArea(asOwner)}/${ticketId}`);
+}
+
+export function sendSupportMessage(asOwner: boolean, ticketId: number, text: string) {
+  return apiRequest<SupportThread>(`${supportArea(asOwner)}/${ticketId}/messages`, { method: "POST", body: { text } });
+}
+
+export function closeSupportTicket(asOwner: boolean, ticketId: number) {
+  return apiRequest<void>(`${supportArea(asOwner)}/${ticketId}/close`, { method: "POST" });
 }
 
 // ---------- Module 11: growth and one teacher's page ----------

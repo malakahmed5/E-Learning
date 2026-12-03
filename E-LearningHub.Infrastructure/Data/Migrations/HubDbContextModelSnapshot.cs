@@ -955,6 +955,123 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthorAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("FromOpener")
+                        .HasColumnType("boolean")
+                        .HasColumnName("from_opener");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_support_messages");
+
+                    b.HasIndex("AuthorAccountId")
+                        .HasDatabaseName("ix_support_messages_author_account_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_support_messages_ticket_id");
+
+                    b.ToTable("support_messages", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AnswererUnread")
+                        .HasColumnType("boolean")
+                        .HasColumnName("answerer_unread");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_closed");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<int>("OpenedByAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("opened_by_account_id");
+
+                    b.Property<int>("OpenedByRole")
+                        .HasColumnType("integer")
+                        .HasColumnName("opened_by_role");
+
+                    b.Property<bool>("OpenerUnread")
+                        .HasColumnType("boolean")
+                        .HasColumnName("opener_unread");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("subject");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer")
+                        .HasColumnName("target");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_support_tickets");
+
+                    b.HasIndex("OpenedByAccountId")
+                        .HasDatabaseName("ix_support_tickets_opened_by_account_id");
+
+                    b.HasIndex("Target", "IsClosed", "LastMessageAt")
+                        .HasDatabaseName("ix_support_tickets_target_is_closed_last_message_at");
+
+                    b.HasIndex("TenantId", "Target", "IsClosed")
+                        .HasDatabaseName("ix_support_tickets_tenant_id_target_is_closed");
+
+                    b.ToTable("support_tickets", (string)null);
+                });
+
             modelBuilder.Entity("ELearningHub.Core.Entities.Tenant", b =>
                 {
                     b.Property<int>("Id")
@@ -1284,6 +1401,48 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportMessage", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "AuthorAccount")
+                        .WithMany()
+                        .HasForeignKey("AuthorAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_messages_accounts_author_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.SupportTicket", "Ticket")
+                        .WithMany("Messages")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_messages_support_tickets_ticket_id");
+
+                    b.Navigation("AuthorAccount");
+
+                    b.Navigation("Ticket");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportTicket", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "OpenedByAccount")
+                        .WithMany()
+                        .HasForeignKey("OpenedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_tickets_accounts_opened_by_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_tickets_tenants_tenant_id");
+
+                    b.Navigation("OpenedByAccount");
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("ELearningHub.Core.Entities.TenantImage", b =>
                 {
                     b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
@@ -1308,6 +1467,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
             modelBuilder.Entity("ELearningHub.Core.Entities.CodeBatch", b =>
                 {
                     b.Navigation("Codes");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportTicket", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.Tenant", b =>

@@ -600,6 +600,25 @@ export interface AiTeacher {
   current: AiPeriod | null;
 }
 
+// ---------- Module 11: support ----------
+
+export interface SupportTicket {
+  id: number;
+  subject: string;
+  target: "Teacher" | "Owner";
+  isClosed: boolean;
+  unread: boolean;
+  lastMessageAt: string;
+  openedByName: string;
+  openedByRole: Role;
+  tenantName: string;
+}
+
+export interface SupportThread extends SupportTicket {
+  isMine: boolean;
+  messages: { id: number; authorName: string; fromOpener: boolean; text: string; at: string }[];
+}
+
 // ---------- Module 11: growth and one teacher's page ----------
 
 export interface GrowthMonth {

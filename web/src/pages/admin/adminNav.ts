@@ -9,4 +9,5 @@ export const adminNavItems: { to: string; label: TranslationKey }[] = [
   { to: "/admin/terms", label: "admin.nav.terms" },
   { to: "/admin/ai", label: "admin.nav.ai" },
   { to: "/admin/whatsapp", label: "admin.nav.whatsapp" },
+  { to: "/admin/support", label: "support.title" },
 ];

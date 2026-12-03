@@ -42,6 +42,29 @@ namespace ELearning.Services.Email
                 englishNote: "The days start when you enter the code." + englishLimit);
         }
 
+        // Module 11 (docs/16: O10): an answer to a support problem.
+        public static EmailMessage SupportAnswer(string to, string name, string subject, string answer)
+        {
+            string E(string value) => WebUtility.HtmlEncode(value);
+            var arabic = $"أهلًا {name}، فيه رد جديد على مشكلتك \"{subject}\":";
+            const string arabicNote = "عشان تكمل الكلام، ادخل المنصة وافتح صفحة الدعم. متردّش على الإيميل ده.";
+            const string englishNote = "There is a new answer to your problem. Open the support page on the platform to reply; do not reply to this email.";
+            var html = $"""
+                <!doctype html>
+                <html lang="ar" dir="rtl">
+                <body style="margin:0;padding:24px;background:#f4f6fb;font-family:Tahoma,Arial,sans-serif;color:#1e293b">
+                  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px">
+                    <p style="font-size:16px;line-height:1.7;margin:0 0 16px">{E(arabic)}</p>
+                    <p style="font-size:16px;line-height:1.7;white-space:pre-wrap;background:#eef2ff;border-radius:12px;padding:16px;margin:0 0 16px">{E(answer)}</p>
+                    <p style="font-size:14px;color:#64748b;line-height:1.7;margin:0 0 24px">{E(arabicNote)}</p>
+                    <p dir="ltr" style="text-align:left;font-size:13px;color:#64748b;margin:0">{E(englishNote)}</p>
+                  </div>
+                </body>
+                </html>
+                """;
+            return new EmailMessage(to, "رد جديد من الدعم", html, $"{arabic}\n\n{answer}\n\n{arabicNote}\n\n---\n{englishNote}");
+        }
+
         private static EmailMessage Build(string to, string subject, string arabicIntro, string englishIntro, string code,
             string arabicNote, string englishNote)
         {

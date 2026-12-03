@@ -24,6 +24,8 @@ namespace ELearningHub.Infrastructure.Data
         public DbSet<AiSubscription> AiSubscriptions => Set<AiSubscription>();
         public DbSet<AiUsage> AiUsages => Set<AiUsage>();
         public DbSet<Expense> Expenses => Set<Expense>();
+        public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+        public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
         public DbSet<MessagePlan> MessagePlans => Set<MessagePlan>();
         public DbSet<MessageSubscription> MessageSubscriptions => Set<MessageSubscription>();
 

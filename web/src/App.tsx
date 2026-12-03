@@ -34,6 +34,7 @@ import { AssistantsPage } from "./pages/teacher/AssistantsPage";
 import { CentersPage } from "./pages/teacher/CentersPage";
 import { GroupsPage } from "./pages/teacher/GroupsPage";
 import { StudentsPage } from "./pages/teacher/StudentsPage";
+import { SupportPage } from "./pages/SupportPage";
 import type { Role } from "./api/types";
 
 // The question bank carries the equation libraries (KaTeX, MathLive), so it is loaded only when opened:
@@ -86,6 +87,8 @@ function AppRoutes() {
       <Route path="/admin/teacher/:tenantId" element={<RequireAdmin><OwnerTeacherPage /></RequireAdmin>} />
       <Route path="/admin/finance" element={<RequireAdmin><FinancePage /></RequireAdmin>} />
       <Route path="/admin/whatsapp" element={<RequireAdmin><MessagePlansPage /></RequireAdmin>} />
+      <Route path="/admin/support" element={<RequireAdmin><SupportPage asOwner /></RequireAdmin>} />
+      <Route path="/support" element={<RequireRole roles={["Teacher", "Assistant", "Student"]}><SupportPage /></RequireRole>} />
       <Route path="/whatsapp" element={<RequireRole roles={["Teacher"]}><WhatsAppPage /></RequireRole>} />
       <Route path="/ai" element={<RequireRole roles={["Teacher", "Assistant"]}><AiPage /></RequireRole>} />
       <Route path="/ai/chat" element={<RequireRole roles={["Teacher", "Assistant"]}><Suspense fallback={<LoadingScreen />}><ChatPage /></Suspense></RequireRole>} />
