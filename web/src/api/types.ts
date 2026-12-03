@@ -600,6 +600,68 @@ export interface AiTeacher {
   current: AiPeriod | null;
 }
 
+// ---------- Module 11: growth and one teacher's page ----------
+
+export interface GrowthMonth {
+  month: string;
+  newStudents: number;
+  paidCodes: number;
+}
+
+export interface OwnerGrowth {
+  months: GrowthMonth[];
+  alerts: { tenantId: number; displayName: string; kind: "Questions" | "Gradings" | "Messages"; planName: string; used: number; limit: number; endsAt: string }[];
+}
+
+export interface OwnerPackage {
+  planName: string;
+  price: number;
+  endsAt: string;
+  questionsUsed: number;
+  questionsLimit: number;
+  gradingsUsed: number;
+  gradingsLimit: number;
+  messagesUsed: number;
+  messagesLimit: number;
+}
+
+export interface OwnerStudent {
+  accountId: number;
+  fullName: string;
+  phoneNumber: string;
+  groupName: string;
+  isActive: boolean;
+  accessEndsAt: string | null;
+  hasDevice: boolean;
+  deviceLocked: boolean;
+}
+
+export interface OwnerTeacher {
+  tenantId: number;
+  displayName: string;
+  slug: string;
+  isActive: boolean;
+  joinedAt: string;
+  teacherName: string | null;
+  teacherUsername: string | null;
+  teacherPhone: string | null;
+  lastLoginAt: string | null;
+  students: number;
+  activeSubscriptions: number;
+  endedSubscriptions: number;
+  notActivated: number;
+  assistants: string[];
+  codesGiven: number;
+  codesLeft: number;
+  paidCodesUsed: number;
+  income: number;
+  aiPackage: OwnerPackage | null;
+  whatsAppPackage: OwnerPackage | null;
+  months: GrowthMonth[];
+  groups: { name: string; gradeLevel: number; students: number; activeSubscriptions: number }[] | null;
+  studentList: OwnerStudent[];
+}
+
 // ---------- Module 11: the owner's money ----------
 
 export interface Expense {

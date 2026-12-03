@@ -12,10 +12,12 @@ namespace ELearning.Presentation.Controllers.Admin
     public class DashboardController : ApiBaseController
     {
         private readonly IOwnerDashboardService _dashboard;
+        private readonly IOwnerTeacherService _teachers;
 
-        public DashboardController(IOwnerDashboardService dashboard)
+        public DashboardController(IOwnerDashboardService dashboard, IOwnerTeacherService teachers)
         {
             _dashboard = dashboard;
+            _teachers = teachers;
         }
 
         [HttpGet]
@@ -28,6 +30,18 @@ namespace ELearning.Presentation.Controllers.Admin
         public async Task<ActionResult<List<DashboardTeacherDto>>> Teachers()
         {
             return Ok(await _dashboard.ListTeachersAsync());
+        }
+
+        [HttpGet("teachers/{tenantId:int}")]
+        public async Task<ActionResult<OwnerTeacherDto>> Teacher(int tenantId)
+        {
+            return HandleResult(await _teachers.GetAsync(tenantId));
+        }
+
+        [HttpGet("growth")]
+        public async Task<ActionResult<OwnerGrowthDto>> Growth()
+        {
+            return Ok(await _teachers.GrowthAsync());
         }
 
         [HttpGet("security")]

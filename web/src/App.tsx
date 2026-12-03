@@ -16,6 +16,7 @@ import { TeachersPage } from "./pages/admin/TeachersPage";
 import { CodesPage } from "./pages/admin/CodesPage";
 import { TermsPage } from "./pages/admin/TermsPage";
 import { AiPlansPage } from "./pages/admin/AiPlansPage";
+import { OwnerTeacherPage } from "./pages/admin/OwnerTeacherPage";
 import { FinancePage } from "./pages/admin/FinancePage";
 import { MessagePlansPage } from "./pages/admin/MessagePlansPage";
 import { WhatsAppPage } from "./pages/teacher/WhatsAppPage";
@@ -82,6 +83,7 @@ function AppRoutes() {
       <Route path="/admin/teachers" element={<RequireAdmin><TeachersPage /></RequireAdmin>} />
       <Route path="/admin/terms" element={<RequireAdmin><TermsPage /></RequireAdmin>} />
       <Route path="/admin/ai" element={<RequireAdmin><AiPlansPage /></RequireAdmin>} />
+      <Route path="/admin/teacher/:tenantId" element={<RequireAdmin><OwnerTeacherPage /></RequireAdmin>} />
       <Route path="/admin/finance" element={<RequireAdmin><FinancePage /></RequireAdmin>} />
       <Route path="/admin/whatsapp" element={<RequireAdmin><MessagePlansPage /></RequireAdmin>} />
       <Route path="/whatsapp" element={<RequireRole roles={["Teacher"]}><WhatsAppPage /></RequireRole>} />

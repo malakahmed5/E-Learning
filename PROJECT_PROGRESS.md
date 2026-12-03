@@ -254,8 +254,9 @@ Existing today from Module 1: admin login with two-factor, list of teachers, reg
 - Decisions: docs/16. Income = paid (30-day) codes on the day they are used; packages and lesson cash are not counted.
 - Hub migration `OwnerFinance`: `codes.used_price` (the fee of the day; old paid codes set to 50, the only fee so far; the dashboard uses it too, so changing the fee no longer changes past income) and `expenses`.
 - `GET /api/admin/finance?month=yyyy-MM`, `POST|DELETE /api/admin/finance/expenses`; owner only, changes written to the platform log. Months follow Egypt's calendar. Website: "الإدارة المالية".
-- Tests: `FinanceTests` (3), `web/e2e/14-finance.spec.ts` (1). TOTALS11
-- Next: the teacher's full page and growth charts (with package status), then support for teachers and students.
+- Tests: `FinanceTests` (3), `web/e2e/14-finance.spec.ts` (1). Totals at that commit: unit 185, integration 285, frontend 43, browser 60, all passing.
+- Phase 2 (done): unit 185, integration 288, frontend 43, browser 61. In the full run 287 of 288 integration tests passed; the one failure was a timing-dependent exam test (4-second window on a busy machine), now 20 seconds, then passed 3 times alone and with its class (the full suite was not repeated). Contents: `/api/admin/dashboard/teachers/{id}` and `/growth`, page "/admin/teacher/{id}", growth charts, packages 80% used; `OwnerTeacherTests` (3).
+- Next: support for teachers and students (O3, O9–O12).
 
 ## Module 8 (2026-12-01): WhatsApp messages to parents — IMPLEMENTED (fake sender)
 

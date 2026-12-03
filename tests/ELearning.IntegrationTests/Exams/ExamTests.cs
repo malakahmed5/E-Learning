@@ -246,12 +246,18 @@ namespace ELearning.IntegrationTests.Exams
             var setup = await SetupAsync();
             var (student, client) = await StudentAsync(setup); // logging in takes a moment: do it before the clock starts
             var request = WindowExam(setup, Now);
-            request.EndsAt = Now.AddSeconds(4); // the window closes in a few seconds
+            var endsAt = Now.AddSeconds(20); // long enough to save one answer on a busy machine
+            request.EndsAt = endsAt;
             var exam = await CreateAsync(setup, request);
             var session = await StartAsync(client, exam.Id);
-            await AnswerAsync(client, session.AttemptId, setup.McqId, new SaveAnswerRequest { ChoiceNumber = 2 });
+            var saved = await AnswerAsync(client, session.AttemptId, setup.McqId, new SaveAnswerRequest { ChoiceNumber = 2 });
+            Assert.True(saved.IsSuccessStatusCode, "The answer must be saved before the time runs out.");
 
-            await Task.Delay(TimeSpan.FromSeconds(5));
+            var left = endsAt - DateTime.UtcNow + TimeSpan.FromSeconds(1);
+            if (left > TimeSpan.Zero)
+            {
+                await Task.Delay(left);
+            }
 
             await TestApi.AssertProblemAsync(await AnswerAsync(client, session.AttemptId, setup.TrueFalseId, new SaveAnswerRequest { TrueFalse = false }), HttpStatusCode.Conflict, "Exam.TimeOver");
             var after = await TestApi.ReadAsync<ExamSessionDto>(await client.GetAsync($"/api/my/exams/attempts/{session.AttemptId}"));

@@ -1,4 +1,5 @@
 import { useCallback, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import * as api from "../../api/endpoints";
 import type { Expense } from "../../api/types";
 import { AppLayout, PageHeader } from "../../components/layouts";
@@ -100,7 +101,7 @@ export function FinancePage() {
                 <tbody>
                   {data.teachers.map((row) => (
                     <tr key={row.tenantId}>
-                      <td><strong>{row.displayName}</strong></td>
+                      <td><Link to={`/admin/teacher/${row.tenantId}`}><strong>{row.displayName}</strong></Link></td>
                       <td>{row.students}</td>
                       <td>{row.newStudents}</td>
                       <td>{row.paidCodes}</td>

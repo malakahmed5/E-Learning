@@ -14,6 +14,8 @@ import type {
   Leaderboard,
   PointsSettings,
   Expense,
+  OwnerGrowth,
+  OwnerTeacher,
   Finance,
   MessagePlan,
   MessageTeacher,
@@ -751,6 +753,16 @@ export function chapterMaterialUrl(chapterId: number) {
 
 export function deleteChapterMaterial(chapterId: number) {
   return apiRequest<void>(`/api/ai/chapters/${chapterId}/material`, { method: "DELETE" });
+}
+
+// ---------- Module 11: growth and one teacher's page ----------
+
+export function getOwnerGrowth() {
+  return apiRequest<OwnerGrowth>("/api/admin/dashboard/growth");
+}
+
+export function getOwnerTeacher(tenantId: number) {
+  return apiRequest<OwnerTeacher>(`/api/admin/dashboard/teachers/${tenantId}`);
 }
 
 // ---------- Module 11: the owner's money ----------

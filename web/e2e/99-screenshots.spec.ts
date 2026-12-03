@@ -82,6 +82,9 @@ test("owner pages", async ({ browser }) => {
   await shot(page, "57-owner-whatsapp-packages");
   await page.getByRole("link", { name: "الإدارة المالية" }).click();
   await shot(page, "58-owner-finance");
+  await page.getByRole("link", { name: "Mr Ahmed Physics" }).click();
+  await expect(page.getByRole("heading", { name: "Mr Ahmed Physics", level: 1 })).toBeVisible();
+  await shot(page, "59-owner-teacher");
   await page.context().close();
 });
 

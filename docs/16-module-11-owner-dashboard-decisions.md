@@ -12,6 +12,10 @@ Asked in Egyptian Arabic, in two rounds. Builds on docs/10 (L10, L11) and on wha
 | O8 | Packages | On **each teacher page only**: does the teacher have a WhatsApp package and for how much, and the AI package the same way. |
 | O6 | When a code is income | **When the student uses it.** It may be counted before the money reaches the owner (explained when asked). |
 | O7 | Cash the students pay the teacher | **Not shown**: it is the teacher's money. |
+| O9 | Who answers a student | **The student chooses**: lesson and grade problems go to the teacher and assistants; platform and code problems go to the owner. |
+| O10 | Notice of an answer | **Inside the platform and by email.** |
+| O11 | Pictures | **No, text only.** |
+| O12 | Closing | **Whoever answers closes it; a new message opens it again.** |
 
 ## Order of building
 

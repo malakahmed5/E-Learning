@@ -34,6 +34,12 @@ namespace ELearning.Services.Abstraction
 namespace ELearning.Services.Abstraction
 {
     // The owner's dashboard: numbers, teachers and security.
+    public interface IOwnerTeacherService
+    {
+        Task<ELearning.Shared.DTOs.Admin.OwnerGrowthDto> GrowthAsync();
+        Task<Result<ELearning.Shared.DTOs.Admin.OwnerTeacherDto>> GetAsync(int tenantId);
+    }
+
     public interface IFinanceService
     {
         Task<ELearning.Shared.DTOs.Admin.FinanceDto> GetAsync(DateOnly? month);

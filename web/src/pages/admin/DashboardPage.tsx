@@ -1,18 +1,21 @@
 import { useCallback, useState } from "react";
+import { Link } from "react-router-dom";
 import * as api from "../../api/endpoints";
-import type { DashboardOverview, DashboardSecurity, DashboardTeacher, LockedAccount, WeekCount } from "../../api/types";
+import type { DashboardOverview, DashboardSecurity, DashboardTeacher, LockedAccount, OwnerGrowth, WeekCount } from "../../api/types";
 import { AppLayout, PageHeader } from "../../components/layouts";
 import { useLoad } from "../../components/shared";
 import { Alert, Button, EmptyState, ErrorState, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/ar";
 import { adminNavItems } from "./adminNav";
+import { GrowthCharts } from "./GrowthCharts";
 
 // The owner's dashboard: the whole platform in numbers, each teacher, and security.
 export function DashboardPage() {
   const { t, errorMessage } = useI18n();
   const overview = useLoad<DashboardOverview>(api.getDashboardOverview);
   const teachers = useLoad<DashboardTeacher[]>(api.getDashboardTeachers);
+  const growth = useLoad<OwnerGrowth>(api.getOwnerGrowth);
   const security = useLoad<DashboardSecurity>(api.getDashboardSecurity);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
@@ -24,6 +27,20 @@ export function DashboardPage() {
       {overview.error !== null && <ErrorState message={errorMessage(overview.error)} onRetry={overview.reload} />}
       {overview.error === null && overview.data === null && <SkeletonRows rows={3} />}
       {overview.data !== null && <Overview data={overview.data} />}
+      {growth.error !== null && <ErrorState message={errorMessage(growth.error)} onRetry={growth.reload} />}
+      {growth.data !== null && growth.data.alerts.length > 0 && (
+        <section className="card" aria-labelledby="alerts-title">
+          <h2 id="alerts-title">{t("growth.alerts")}</h2>
+          <ul className="plain-list">
+            {growth.data.alerts.map((alert) => (
+              <li key={`${alert.tenantId}-${alert.kind}`}>
+                <Link to={`/admin/teacher/${alert.tenantId}`}>{alert.displayName}</Link> — {t(`growth.kind.${alert.kind}` as TranslationKey)}: {t("growth.usedOf", { used: String(alert.used), limit: String(alert.limit) })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {growth.data !== null && <GrowthCharts months={growth.data.months} />}
 
       <section className="card">
         <h2 className="section-title">{t("dashboard.teachers")}</h2>
@@ -163,7 +180,7 @@ function TeachersTable({ rows }: { rows: DashboardTeacher[] }) {
           {rows.map((row) => (
             <tr key={row.tenantId}>
               <td>
-                <strong>{row.displayName}</strong>
+                <Link to={`/admin/teacher/${row.tenantId}`}><strong>{row.displayName}</strong></Link>
                 {!row.isActive && <span className="badge badge-muted">{t("common.inactive")}</span>}
                 <div className="muted small" dir="ltr">
                   {row.teacherUsername ?? row.slug}

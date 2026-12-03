@@ -182,6 +182,7 @@ namespace ELearning.API.Extensions
             services.AddScoped<ITenantAdminService, TenantAdminService>();
             services.AddScoped<OwnerAudit>();
             services.AddScoped<IBrandingService, BrandingService>();
+            services.AddScoped<IOwnerTeacherService, OwnerTeacherService>();
             services.AddScoped<IFinanceService, FinanceService>();
             services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
             services.Configure<PlatformOptions>(configuration.GetSection("Platform"));
