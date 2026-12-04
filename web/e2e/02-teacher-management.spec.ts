@@ -4,8 +4,7 @@
 // This file runs after 01-accounts-and-login.spec.ts and uses the teacher registered there.
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { readState } from "./state";
-import { nextCode } from "./totp";
+import { ASSISTANT_EMAIL, STUDENT_EMAIL, TEACHER_EMAIL, enterLoginCode } from "./email";
 
 const TEACHER_PHONE = "01055550001";
 const TEACHER_PASSWORD = "Teacher123";
@@ -13,12 +12,12 @@ const TEACHER_PLATFORM = "Mr Ahmed Physics";
 const ASSISTANT_PHONE = "01055550077";
 const ASSISTANT_PASSWORD = "Assistant123";
 const ASSISTANT_NAME = "Sara Assistant";
+const ASSISTANT_USERNAME = "sara.assistant";
+const ASSISTANT_FIRST_PASSWORD = "Given12345";
 const STUDENT_NAME = "Omar Khaled";
 const STUDENT_PHONE = "01055550101";
 const PARENT_PHONE = "01155501234";
 
-let assistantInviteCode = "";
-let assistantSecret = "";
 
 // Each person logs in once and the same browser window is used by all the tests below.
 // (Every staff login needs a fresh authenticator code, and a new code only appears every 30 seconds,
@@ -42,11 +41,10 @@ async function loginAsTeacher(browser: Browser): Promise<Page> {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto("/login");
-  await page.getByLabel("رقم الموبايل").fill(TEACHER_PHONE);
+  await page.getByLabel("رقم الموبايل أو الإيميل أو اسم المستخدم").fill(TEACHER_PHONE);
   await page.getByLabel("كلمة المرور").fill(TEACHER_PASSWORD);
   await page.getByRole("button", { name: "دخول", exact: true }).click();
-  await page.getByLabel("رمز التحقق").fill(await nextCode(readState().teacherSecret!));
-  await page.getByRole("button", { name: "تأكيد" }).click();
+  await enterLoginCode(page, TEACHER_EMAIL);
   await page.getByRole("button", { name: new RegExp(TEACHER_PLATFORM) }).click();
   await expect(page.getByText(`أنت داخل منصة ${TEACHER_PLATFORM} بصفتك مدرس`)).toBeVisible();
   teacherPage = page;
@@ -111,6 +109,7 @@ test("the teacher sets up a center, a group with two weekly lessons, and a stude
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("اسم الطالب").fill(STUDENT_NAME);
   await dialog.getByLabel("موبايل الطالب").fill(STUDENT_PHONE);
+  await dialog.getByLabel("إيميل الطالب").fill(STUDENT_EMAIL);
   await dialog.getByLabel("اسم ولي الأمر").fill("Khaled Hassan");
   await dialog.getByLabel("واتساب ولي الأمر").fill(PARENT_PHONE);
   await dialog.getByLabel("ولي الأمر موافق على استقبال رسائل واتساب").check();
@@ -128,6 +127,7 @@ test("the teacher sets up a center, a group with two weekly lessons, and a stude
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("اسم الطالب").fill("Someone Else");
   await dialog.getByLabel("موبايل الطالب").fill(STUDENT_PHONE);
+  await dialog.getByLabel("إيميل الطالب").fill("someone.else@e2e.test");
   await dialog.getByLabel("اسم ولي الأمر").fill("Another Parent");
   await dialog.getByLabel("واتساب ولي الأمر").fill(PARENT_PHONE);
   await dialog.getByRole("button", { name: "حفظ" }).click();
@@ -136,7 +136,7 @@ test("the teacher sets up a center, a group with two weekly lessons, and a stude
 
 });
 
-test("the teacher finds, suspends and restores a student, and sees why a device cannot be unlocked", async ({ browser }) => {
+test("the teacher finds, suspends and restores a student, and sees no device button before the first login", async ({ browser }) => {
   const page = await loginAsTeacher(browser);
   await page.getByRole("link", { name: "الطلاب" }).click();
   const studentRow = page.getByRole("row", { name: new RegExp(STUDENT_NAME) });
@@ -158,10 +158,8 @@ test("the teacher finds, suspends and restores a student, and sees why a device 
   await studentRow.getByRole("button", { name: "إعادة التفعيل" }).click();
   await expect(studentRow.getByText("لم يفعّل الحساب")).toBeVisible();
 
-  // No school term covers today's date in this test database, so the unlock is refused with the reason.
-  await studentRow.getByRole("button", { name: "فتح على جهاز جديد" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "فتح على جهاز جديد" }).click();
-  await expect(page.getByRole("alert")).toHaveText("لا يوجد ترم دراسي يشمل تاريخ اليوم. تواصل مع إدارة المنصة.");
+  // The student has not logged in on any device yet, so there is nothing to clear and no button.
+  await expect(studentRow.getByRole("button", { name: "فتح على جهاز جديد" })).toHaveCount(0);
 
   // English: the same page in left-to-right with translated texts.
   await page.getByRole("button", { name: "English" }).click();
@@ -172,7 +170,7 @@ test("the teacher finds, suspends and restores a student, and sees why a device 
 
 });
 
-test("the teacher adds an assistant, who activates the account and logs in", async ({ browser }) => {
+test("the teacher adds an assistant, who logs in with the username and chooses a password", async ({ browser }) => {
   const teacher = await loginAsTeacher(browser);
   await teacher.getByRole("link", { name: "المساعدون" }).click();
   await expect(teacher.getByText("لا يوجد مساعدون بعد.")).toBeVisible();
@@ -181,32 +179,31 @@ test("the teacher adds an assistant, who activates the account and logs in", asy
   const dialog = teacher.getByRole("dialog");
   await dialog.getByLabel("اسم المساعد").fill(ASSISTANT_NAME);
   await dialog.getByLabel("رقم الموبايل").fill(ASSISTANT_PHONE);
+  await dialog.getByLabel("الإيميل").fill(ASSISTANT_EMAIL);
+  await dialog.getByLabel("اسم المستخدم").fill(ASSISTANT_USERNAME);
+  await dialog.getByLabel("كلمة المرور الأولى").fill(ASSISTANT_FIRST_PASSWORD);
   await dialog.getByRole("button", { name: "حفظ" }).click();
 
-  const inviteDialog = teacher.getByRole("dialog", { name: "كود الدعوة" });
-  await expect(inviteDialog).toBeVisible();
-  assistantInviteCode = (await inviteDialog.locator(".invite-code").innerText()).trim();
-  await inviteDialog.getByRole("button", { name: "إغلاق" }).click();
+  // The teacher sees the login details once, to hand over.
+  const credentials = teacher.getByRole("dialog", { name: "تم إضافة المساعد" });
+  await expect(credentials).toContainText(ASSISTANT_USERNAME);
+  await expect(credentials).toContainText(ASSISTANT_FIRST_PASSWORD);
+  await credentials.getByRole("button", { name: "إغلاق" }).click();
   await expect(teacher.getByRole("row", { name: new RegExp(ASSISTANT_NAME) })).toContainText("مفعّل");
 
-  // The assistant activates the account and sets up two-step verification.
+  // The assistant logs in with the username, gets the code by email, and chooses a password.
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto("/accept-invite");
-  await page.getByLabel("رقم الموبايل").fill(ASSISTANT_PHONE);
-  await page.getByLabel("كود الدعوة").fill(assistantInviteCode);
-  await page.getByLabel("كلمة المرور الجديدة").fill(ASSISTANT_PASSWORD);
-  await page.getByRole("button", { name: "تفعيل الحساب" }).click();
-  await expect(page.getByText("تم تفعيل حسابك")).toBeVisible();
-
   await page.goto("/login");
-  await page.getByLabel("رقم الموبايل").fill(ASSISTANT_PHONE);
-  await page.getByLabel("كلمة المرور").fill(ASSISTANT_PASSWORD);
+  await page.getByLabel("رقم الموبايل أو الإيميل أو اسم المستخدم").fill(ASSISTANT_USERNAME);
+  await page.getByLabel("كلمة المرور").fill(ASSISTANT_FIRST_PASSWORD);
   await page.getByRole("button", { name: "دخول", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "تفعيل التحقق بخطوتين" })).toBeVisible();
-  assistantSecret = (await page.locator(".secret-line code").innerText()).trim();
-  await page.getByLabel("رمز التحقق").fill(await nextCode(assistantSecret));
-  await page.getByRole("button", { name: "تأكيد" }).click();
+  await enterLoginCode(page, ASSISTANT_EMAIL);
+  await expect(page).toHaveURL(/\/change-password$/);
+  await page.getByLabel("كلمة المرور اللي اتدتلك").fill(ASSISTANT_FIRST_PASSWORD);
+  await page.getByLabel("كلمة المرور الجديدة", { exact: true }).fill(ASSISTANT_PASSWORD);
+  await page.getByLabel("اكتب كلمة المرور الجديدة تاني").fill(ASSISTANT_PASSWORD);
+  await page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
 
   await expect(page.getByText(`أنت داخل منصة ${TEACHER_PLATFORM} بصفتك مساعد`)).toBeVisible();
   assistantPage = page;

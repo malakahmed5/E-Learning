@@ -17,3 +17,7 @@ web/dist/
 # Local settings with passwords. Copy appsettings.Development.example.json and fill in your own values.
 E-Learning/appsettings.Development.json
 web/e2e/.e2e-state.json
+
+# Emails saved by the development email sender
+email-outbox/
+web/e2e/.email-outbox/

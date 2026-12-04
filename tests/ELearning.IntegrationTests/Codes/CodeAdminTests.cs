@@ -144,6 +144,33 @@ namespace ELearning.IntegrationTests.Codes
         }
 
         [Fact]
+        public async Task The_owner_emails_a_code_that_the_student_can_redeem()
+        {
+            var admin = await _api.AdminClientAsync();
+            var teacher = await _api.SharedTeacherAsync();
+            var (_, studentClient) = await _api.NewLoggedInStudentAsync(teacher);
+            var batch = await _api.GenerateCodesAsync(CodeKind.Subscription30);
+            var code = (await ListAsync(admin, $"?batchId={batch.BatchId}")).Data.Single();
+            var email = TestApi.NextEmail();
+
+            var send = await TestApi.PostAsync(admin, $"/api/admin/codes/{code.Id}/send-email", new SendCodeEmailRequest { Email = email });
+            Assert.Equal(HttpStatusCode.NoContent, send.StatusCode);
+
+            var emailed = _api.Emails.LatestLongCode(email);
+            Assert.Equal(code.Code, emailed);
+            Assert.Equal(HttpStatusCode.OK, (await TestApi.RedeemAsync(studentClient, emailed)).StatusCode);
+
+            // A used code is not sent again, and the audit log says where the code went without the code itself.
+            var again = await TestApi.PostAsync(admin, $"/api/admin/codes/{code.Id}/send-email", new SendCodeEmailRequest { Email = email });
+            await TestApi.AssertProblemAsync(again, HttpStatusCode.Conflict, "Code.AlreadyUsed");
+
+            var log = await _api.ReadHubAsync(hub => hub.AuditLogs
+                .Where(l => l.Action == "CodeEmailed" && l.EntityId == code.Id.ToString()).Select(l => l.Details).SingleAsync());
+            Assert.DoesNotContain(code.Code.Replace("-", ""), log!.Replace("-", ""));
+            Assert.Contains("***", log);
+        }
+
+        [Fact]
         public async Task A_redeemed_code_cannot_be_revoked_and_shows_who_redeemed_it()
         {
             var admin = await _api.AdminClientAsync();

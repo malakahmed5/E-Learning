@@ -1,48 +1,43 @@
-import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import * as api from "../api/endpoints";
-import type { TwoFactorSetup } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { getDeviceId } from "../auth/deviceId";
 import { AuthLayout } from "../components/layouts";
-import { Alert, Button, Field, LoadingScreen } from "../components/ui";
+import { Alert, Button, Field } from "../components/ui";
 import { useI18n } from "../i18n";
 import { isSixDigitCode } from "../validation";
 
-// Step 2 of login for staff: the 6-digit code from the authenticator app.
-// With mode "setup" (first login) the page first shows the QR code to add the account to the app.
-export function TwoFactorPage({ mode }: { mode: "setup" | "verify" }) {
+// The server allows a new code at most once a minute.
+const RESEND_WAIT_SECONDS = 60;
+
+// Step 2 of login for everyone: the 6-digit code that was just emailed.
+export function TwoFactorPage() {
   const { t, errorMessage } = useI18n();
   const { startSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // The login page passed the challenge token in memory. After a page reload it is gone on purpose.
+  // The login page passed these in memory. After a page reload they are gone on purpose.
   const challengeToken: string | undefined = location.state?.challengeToken;
+  const [sentTo, setSentTo] = useState<string | null>(location.state?.codeSentTo ?? null);
 
-  const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
-  const [setupError, setSetupError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [waitSeconds, setWaitSeconds] = useState(RESEND_WAIT_SECONDS);
 
-  // Each setup call creates a NEW secret on the server. If we asked twice, the QR code on screen
-  // could belong to the older secret and the codes would never match. So we ask exactly once.
-  const setupRequested = useRef(false);
-
+  // Counts down until "send again" can be used.
   useEffect(() => {
-    if (mode !== "setup" || !challengeToken || setupRequested.current) {
+    if (waitSeconds <= 0) {
       return;
     }
-    setupRequested.current = true;
-    api
-      .setupTwoFactor(challengeToken)
-      .then(setSetup)
-      .catch((error) => setSetupError(errorMessage(error)));
-    // Run once for this challenge token. errorMessage changes with the language and must not re-run the setup.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, challengeToken]);
+    const timer = window.setTimeout(() => setWaitSeconds((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [waitSeconds]);
 
   if (!challengeToken) {
     return <Navigate to="/login" replace />;
@@ -51,6 +46,7 @@ export function TwoFactorPage({ mode }: { mode: "setup" | "verify" }) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
+    setNotice(null);
 
     if (!isSixDigitCode(code)) {
       setCodeError(t("validation.code6"));
@@ -60,9 +56,10 @@ export function TwoFactorPage({ mode }: { mode: "setup" | "verify" }) {
 
     setBusy(true);
     try {
-      const session = await api.verifyTwoFactor(challengeToken!, code);
+      // Students must send the same device id as in the login step.
+      const session = await api.verifyTwoFactor(challengeToken!, code, getDeviceId());
       startSession(session);
-      navigate("/");
+      navigate(session.account.mustChangePassword ? "/change-password" : "/");
     } catch (error) {
       setFormError(errorMessage(error));
       setCode("");
@@ -71,47 +68,29 @@ export function TwoFactorPage({ mode }: { mode: "setup" | "verify" }) {
     }
   }
 
-  const isSetup = mode === "setup";
-
-  if (isSetup && setupError) {
-    return (
-      <AuthLayout title={t("twoFactor.setupTitle")}>
-        <Alert>{setupError}</Alert>
-        <Button variant="secondary" block onClick={() => navigate("/login")}>
-          {t("invite.backToLogin")}
-        </Button>
-      </AuthLayout>
-    );
-  }
-
-  if (isSetup && !setup) {
-    return <LoadingScreen />;
+  async function resend() {
+    setResending(true);
+    setFormError(null);
+    try {
+      const response = await api.resendLoginCode(challengeToken!);
+      setSentTo(response.codeSentTo);
+      setNotice(t("twoFactor.resent"));
+      setWaitSeconds(RESEND_WAIT_SECONDS);
+    } catch (error) {
+      setFormError(errorMessage(error));
+    } finally {
+      setResending(false);
+    }
   }
 
   return (
     <AuthLayout
-      title={isSetup ? t("twoFactor.setupTitle") : t("twoFactor.title")}
-      subtitle={isSetup ? t("twoFactor.setupSubtitle") : t("twoFactor.subtitle")}
+      title={t("twoFactor.title")}
+      subtitle={sentTo ? t("twoFactor.sentTo", { email: sentTo }) : t("twoFactor.subtitle")}
     >
-      {isSetup && setup && (
-        <ol className="steps">
-          <li>{t("twoFactor.step1")}</li>
-          <li>
-            {t("twoFactor.step2")}
-            <div className="qr-box">
-              <QRCodeSVG value={setup.otpAuthUri} size={168} />
-            </div>
-            <p className="secret-line">
-              <span className="muted">{t("twoFactor.secret")}: </span>
-              <code dir="ltr">{setup.secret}</code>
-            </p>
-          </li>
-          <li>{t("twoFactor.step3")}</li>
-        </ol>
-      )}
-
       <form onSubmit={handleSubmit} noValidate>
         {formError && <Alert>{formError}</Alert>}
+        {notice && <Alert kind="success">{notice}</Alert>}
 
         <Field
           label={t("twoFactor.code")}
@@ -123,6 +102,7 @@ export function TwoFactorPage({ mode }: { mode: "setup" | "verify" }) {
           value={code}
           onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
           error={codeError}
+          hint={t("twoFactor.hint")}
           autoFocus
           required
         />
@@ -131,6 +111,12 @@ export function TwoFactorPage({ mode }: { mode: "setup" | "verify" }) {
           {t("twoFactor.submit")}
         </Button>
       </form>
+
+      <p className="auth-footer">
+        <Button variant="ghost" onClick={resend} busy={resending} disabled={waitSeconds > 0}>
+          {waitSeconds > 0 ? t("twoFactor.resendIn", { seconds: String(waitSeconds) }) : t("twoFactor.resend")}
+        </Button>
+      </p>
     </AuthLayout>
   );
 }

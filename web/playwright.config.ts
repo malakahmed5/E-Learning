@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: 90_000,
+  // The first visit to each page is slow while the dev server compiles it, so allow up to 15 seconds.
+  expect: { timeout: 15_000 },
   reporter: [["list"], ["json", { outputFile: "e2e-results.json" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:5183",

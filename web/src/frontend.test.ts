@@ -39,8 +39,8 @@ describe("translations", () => {
 
   it("translates a known API error code", () => {
     const error = new ApiError(401, "Auth.InvalidCredentials");
-    expect(translateError("en", error)).toBe("The mobile number or password is not correct.");
-    expect(translateError("ar", error)).toBe("رقم الموبايل أو كلمة المرور غير صحيحة.");
+    expect(translateError("en", error)).toBe("The login details or the password are not correct.");
+    expect(translateError("ar", error)).toBe("بيانات الدخول أو كلمة المرور غير صحيحة.");
   });
 
   it("gives a generic message for an unknown error code or a non-API error", () => {
@@ -112,5 +112,79 @@ describe("input checks", () => {
     expect(isStrongPassword("short1")).toBe(false);
     expect(isStrongPassword("onlyletters")).toBe(false);
     expect(isStrongPassword("1234567890")).toBe(false);
+  });
+});
+
+// ---------- Monthly board (Module 4) ----------
+
+import type { BoardRow } from "./api/types";
+import {
+  attendanceOn,
+  isFutureDate,
+  nextAttendance,
+  parseMonthValue,
+  shiftMonth,
+  summarizeLesson,
+  toMonthValue,
+  withAttendance,
+  withColumnDone,
+} from "./pages/teacher/boardLogic";
+
+function boardRow(attendance: BoardRow["attendance"] = []): BoardRow {
+  return { studentId: 1, fullName: "Mona", phoneNumber: "01000000001", attendance, isPaid: false, paidLessonDates: [], doneColumnIds: [], homework: [] };
+}
+
+describe("monthly board", () => {
+  it("one click moves a cell from empty to present, late, absent and back to empty", () => {
+    expect(nextAttendance(null)).toBe("Present");
+    expect(nextAttendance("Present")).toBe("Late");
+    expect(nextAttendance("Late")).toBe("Absent");
+    expect(nextAttendance("Absent")).toBeNull();
+  });
+
+  it("changes one cell and leaves the other dates alone", () => {
+    const row = boardRow([{ date: "2026-11-21", status: "Present" }]);
+
+    const late = withAttendance(row, "2026-11-24", "Late");
+    expect(attendanceOn(late, "2026-11-21")).toBe("Present");
+    expect(attendanceOn(late, "2026-11-24")).toBe("Late");
+
+    const cleared = withAttendance(late, "2026-11-21", null);
+    expect(attendanceOn(cleared, "2026-11-21")).toBeNull();
+    expect(cleared.attendance).toHaveLength(1);
+
+    // The original row is not changed (React needs a new object).
+    expect(attendanceOn(row, "2026-11-24")).toBeNull();
+  });
+
+  it("ticks and unticks a custom column once", () => {
+    const done = withColumnDone(withColumnDone(boardRow(), 7, true), 7, true);
+    expect(done.doneColumnIds).toEqual([7]);
+    expect(withColumnDone(done, 7, false).doneColumnIds).toEqual([]);
+  });
+
+  it("counts a lesson's attendance", () => {
+    const rows = [
+      boardRow([{ date: "2026-11-21", status: "Present" }]),
+      boardRow([{ date: "2026-11-21", status: "Late" }]),
+      boardRow([{ date: "2026-11-21", status: "Absent" }]),
+      boardRow([{ date: "2026-11-24", status: "Present" }]),
+    ];
+    expect(summarizeLesson(rows, "2026-11-21")).toEqual({ present: 1, late: 1, absent: 1, empty: 1 });
+  });
+
+  it("reads and moves months, also across the year", () => {
+    expect(toMonthValue(2026, 3)).toBe("2026-03");
+    expect(parseMonthValue("2026-11")).toEqual({ year: 2026, month: 11 });
+    expect(parseMonthValue("2026-13")).toBeNull();
+    expect(parseMonthValue("")).toBeNull();
+    expect(shiftMonth(2026, 12, 1)).toEqual({ year: 2027, month: 1 });
+    expect(shiftMonth(2027, 1, -1)).toEqual({ year: 2026, month: 12 });
+  });
+
+  it("tells future lessons from past ones", () => {
+    expect(isFutureDate("2026-11-27", "2026-11-26")).toBe(true);
+    expect(isFutureDate("2026-11-26", "2026-11-26")).toBe(false);
+    expect(isFutureDate("2026-10-30", "2026-11-26")).toBe(false);
   });
 });

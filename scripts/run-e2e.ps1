@@ -28,8 +28,8 @@ $prefix = "ele2e_" + ([guid]::NewGuid().ToString("N").Substring(0, 8)) + "_"
 
 # ----- Settings for the temporary API (environment variables override the settings files) -----
 $env:ASPNETCORE_ENVIRONMENT = "E2E"
-$env:ConnectionStrings__HubConnection = "$serverConnectionString;Database=${prefix}hub;Pooling=false"
-$env:Tenancy__ServerConnectionString = "$serverConnectionString;Pooling=false"
+$env:ConnectionStrings__HubConnection = "$serverConnectionString;Database=${prefix}hub;Pooling=false;Timeout=30"
+$env:Tenancy__ServerConnectionString = "$serverConnectionString;Pooling=false;Timeout=30"
 $env:Tenancy__DatabasePrefix = "${prefix}t_"
 $env:JWTOptions__SecretKey = "e2e-test-signing-key-long-enough-0123456789abcdef"
 $env:JWTOptions__Issuer = "elearning-e2e"
@@ -37,7 +37,15 @@ $env:JWTOptions__Audience = "elearning-e2e"
 $env:SeedAdmin__PhoneNumber = "01000000009"
 $env:SeedAdmin__Password = "Admin12345"
 $env:SeedAdmin__FullName = "E2E Admin"
+$env:SeedAdmin__Email = "admin@e2e.test"
 $env:RateLimiting__AuthCallsPerMinute = "1000"
+
+# Emails are saved as files, never sent. The tests read the login and invite codes from this folder.
+$outbox = Join-Path $root "web\e2e\.email-outbox"
+Remove-Item $outbox -Recurse -Force -ErrorAction SilentlyContinue
+$env:Email__Provider = "File"
+$env:Email__OutboxFolder = $outbox
+$env:E2E_OUTBOX = $outbox
 
 $apiProcess = $null
 $webProcess = $null
@@ -103,14 +111,43 @@ try {
         }
 
         $steps = @(
-            @{ File = "01-accounts-and-login.spec.ts"; Grep = "opens in Arabic|invalid phone|wrong password|protected pages|sets up two-step|same link name|activates the account" },
+            @{ File = "01-accounts-and-login.spec.ts"; Grep = "opens in Arabic|unknown login name|wrong password|protected pages|registers a teacher|same link name|must choose a password" },
             @{ File = "01-accounts-and-login.spec.ts"; Grep = "turns a teacher off" },
-            @{ File = "01-accounts-and-login.spec.ts"; Grep = "two platforms|phone layout" },
+            @{ File = "01-accounts-and-login.spec.ts"; Grep = "two platforms|phone layout|forgot password" },
             @{ File = "02-teacher-management.spec.ts"; Grep = "sets up a center|finds, suspends" },
             @{ File = "02-teacher-management.spec.ts"; Grep = "adds an assistant|does daily work|reviews what the assistant|fits a phone" },
             @{ File = "03-subscription-codes.spec.ts"; Grep = "owner generates|new student" },
-            @{ File = "03-subscription-codes.spec.ts"; Grep = "owner sees|teacher sees" }
+            @{ File = "03-subscription-codes.spec.ts"; Grep = "owner sees|teacher sees" },
+            @{ File = "04-tracking-board.spec.ts"; Grep = "marks attendance|extra column|activity log" },
+            @{ File = "05-roles-and-rules.spec.ts"; Grep = "visitor|takes away" },
+            @{ File = "05-roles-and-rules.spec.ts"; Grep = "second device|owner gives codes" },
+            @{ File = "06-question-bank.spec.ts"; Grep = "adds a chapter|multiple choice question" },
+            @{ File = "06-question-bank.spec.ts"; Grep = "archiving hides|without the exams permission" },
+            @{ File = "07-homework.spec.ts"; Grep = "prepares a group|opens the account|sets homework" },
+            # These two share the student's browser (one device per student), so they run in one step.
+            @{ File = "07-homework.spec.ts"; Grep = "solves the homework|grades the written" },
+            @{ File = "08-quiz-and-lock.spec.ts"; Grep = "makes two past homeworks" },
+            @{ File = "08-quiz-and-lock.spec.ts"; Grep = "failing the quiz" },
+            @{ File = "09-exams.spec.ts"; Grep = "makes a timed exam" },
+            @{ File = "09-exams.spec.ts"; Grep = "takes the exam" },
+            @{ File = "09-exams.spec.ts"; Grep = "left-page record" },
+            @{ File = "10-import-and-pdf.spec.ts"; Grep = "imports questions|uploads an exam" },
+            @{ File = "10-import-and-pdf.spec.ts"; Grep = "reads the PDF" },
+            @{ File = "10-import-and-pdf.spec.ts"; Grep = "paper next to the results" },
+            @{ File = "11-ai.spec.ts"; Grep = "owner makes a package|uploads a booklet|suggests a grade" },
+            @{ File = "11-ai.spec.ts"; Grep = "daily chatbot limit|until the daily limit" },
+            @{ File = "12-points.spec.ts"; Grep = "leaderboard, the analytics|own place" },
+            @{ File = "13-whatsapp.spec.ts"; Grep = "WhatsApp package|connects a number" },
+            @{ File = "14-finance.spec.ts"; Grep = "adds an expense|full page" },
+            # The first three share the student's browser, so they run in one step.
+            @{ File = "15-support.spec.ts"; Grep = "sends a lesson problem|answers and closes|reads the answer" },
+            @{ File = "15-support.spec.ts"; Grep = "owner answers the teacher" },
+            # Not a behaviour test: refreshes the pictures in docs/screenshots for the guide.
+            @{ File = "99-screenshots.spec.ts"; Grep = "public pages|owner pages" },
+            @{ File = "99-screenshots.spec.ts"; Grep = "teacher pages" },
+            @{ File = "99-screenshots.spec.ts"; Grep = "assistant and student" }
         )
+
         $exitCode = 0
         foreach ($step in $steps) {
             & cmd /c "npx playwright test e2e/$($step.File) --grep ""$($step.Grep)"""

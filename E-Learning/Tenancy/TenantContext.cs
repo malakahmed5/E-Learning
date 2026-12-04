@@ -9,11 +9,19 @@ namespace ELearning.API.Tenancy
         public string? Slug { get; private set; }
         public string? ConnectionString { get; private set; }
 
+        // What this user may do at this teacher. Teachers and students: everything their role allows.
+        public ELearning.Shared.Security.AssistantPermission Permissions { get; private set; } = ELearning.Shared.Security.AssistantPermission.All;
+
         public void Set(TenantInfo tenant)
         {
             TenantId = tenant.Id;
             Slug = tenant.Slug;
             ConnectionString = tenant.ConnectionString;
+        }
+
+        public void SetPermissions(ELearning.Shared.Security.AssistantPermission permissions)
+        {
+            Permissions = permissions;
         }
     }
 

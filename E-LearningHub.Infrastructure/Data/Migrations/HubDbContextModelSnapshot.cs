@@ -79,6 +79,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -103,9 +108,31 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_platform_admin");
 
+                    b.Property<DateTime?>("LastCodeEmailAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_code_email_at");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_login_at");
+
                     b.Property<DateTime?>("LockoutEndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lockout_ends_at");
+
+                    b.Property<DateTime?>("LoginCodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("login_code_expires_at");
+
+                    b.Property<string>("LoginCodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("login_code_hash")
+                        .IsFixedLength();
+
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("boolean")
+                        .HasColumnName("must_change_password");
 
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(500)
@@ -118,29 +145,31 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(15)")
                         .HasColumnName("phone_number");
 
-                    b.Property<DateTime?>("TwoFactorConfirmedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("two_factor_confirmed_at");
-
-                    b.Property<long?>("TwoFactorLastStep")
-                        .HasColumnType("bigint")
-                        .HasColumnName("two_factor_last_step");
-
-                    b.Property<string>("TwoFactorSecret")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("two_factor_secret");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("username");
+
                     b.HasKey("Id")
                         .HasName("pk_accounts");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_email")
+                        .HasFilter("email IS NOT NULL");
 
                     b.HasIndex("PhoneNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_accounts_phone_number");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_username")
+                        .HasFilter("username IS NOT NULL");
 
                     b.ToTable("accounts", (string)null);
                 });
@@ -150,6 +179,10 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<int>("AccountId")
                         .HasColumnType("integer")
                         .HasColumnName("account_id");
+
+                    b.Property<DateTime?>("BlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_at");
 
                     b.Property<DateTime>("BoundAt")
                         .HasColumnType("timestamp with time zone")
@@ -165,6 +198,215 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasName("pk_account_devices");
 
                     b.ToTable("account_devices", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.AiPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("GradingsPerMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("gradings_per_month");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("QuestionsPerMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("questions_per_month");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_plans");
+
+                    b.ToTable("ai_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ai_plans_amounts", "questions_per_month >= 0 AND gradings_per_month >= 0");
+
+                            t.HasCheckConstraint("ck_ai_plans_price", "price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.AiSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActivatedByAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("activated_by_account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("EndedEarlyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_early_at");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<int>("GradingsLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("gradings_limit");
+
+                    b.Property<int>("GradingsUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("gradings_used");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<int?>("PlanId")
+                        .HasColumnType("integer")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("QuestionsLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("questions_limit");
+
+                    b.Property<int>("QuestionsUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("questions_used");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_subscriptions");
+
+                    b.HasIndex("ActivatedByAccountId")
+                        .HasDatabaseName("ix_ai_subscriptions_activated_by_account_id");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_ai_subscriptions_plan_id");
+
+                    b.HasIndex("TenantId", "EndsAt")
+                        .HasDatabaseName("ix_ai_subscriptions_tenant_id_ends_at");
+
+                    b.ToTable("ai_subscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ai_subscriptions_gradings", "gradings_used >= 0 AND gradings_used <= gradings_limit");
+
+                            t.HasCheckConstraint("ck_ai_subscriptions_period", "ends_at > starts_at");
+
+                            t.HasCheckConstraint("ck_ai_subscriptions_questions", "questions_used >= 0 AND questions_used <= questions_limit");
+                        });
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.AiUsage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<bool>("Refunded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("refunded");
+
+                    b.Property<int>("SubscriptionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("subscription_id");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Units")
+                        .HasColumnType("integer")
+                        .HasColumnName("units");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_usages");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_ai_usages_account_id");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("ix_ai_usages_subscription_id");
+
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .HasDatabaseName("ix_ai_usages_tenant_id_created_at");
+
+                    b.ToTable("ai_usages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ai_usages_units", "units > 0");
+                        });
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.Code", b =>
@@ -183,6 +425,14 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("HandedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handed_out_at");
+
+                    b.Property<string>("HandedOutNote")
+                        .HasColumnType("text")
+                        .HasColumnName("handed_out_note");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -203,6 +453,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<int?>("UsedInTenantId")
                         .HasColumnType("integer")
                         .HasColumnName("used_in_tenant_id");
+
+                    b.Property<decimal?>("UsedPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("used_price");
 
                     b.Property<string>("Value")
                         .IsRequired()
@@ -245,6 +500,10 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AssignedTenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("assigned_tenant_id");
+
                     b.Property<int>("Count")
                         .HasColumnType("integer")
                         .HasColumnName("count");
@@ -281,6 +540,9 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_code_batches");
 
+                    b.HasIndex("AssignedTenantId")
+                        .HasDatabaseName("ix_code_batches_assigned_tenant_id");
+
                     b.HasIndex("CreatedByAccountId")
                         .HasDatabaseName("ix_code_batches_created_by_account_id");
 
@@ -301,7 +563,7 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AcademicTermId")
+                    b.Property<int?>("AcademicTermId")
                         .HasColumnType("integer")
                         .HasColumnName("academic_term_id");
 
@@ -341,6 +603,54 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_device_resets_account_id_academic_term_id");
 
                     b.ToTable("device_resets", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.Expense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("CreatedByAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by_account_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expenses");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("ix_expenses_date");
+
+                    b.ToTable("expenses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_expenses_amount", "amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.HubAuditLog", b =>
@@ -411,6 +721,10 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("account_id");
 
+                    b.Property<int>("AssistantPermissions")
+                        .HasColumnType("integer")
+                        .HasColumnName("assistant_permissions");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -448,6 +762,142 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.ToTable("memberships", null, t =>
                         {
                             t.HasCheckConstraint("ck_memberships_role", "role BETWEEN 1 AND 3");
+                        });
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.MessagePlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("MessagesPerMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("messages_per_month");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_message_plans");
+
+                    b.ToTable("message_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_message_plans_amount", "messages_per_month >= 0");
+
+                            t.HasCheckConstraint("ck_message_plans_price", "price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.MessageSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActivatedByAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("activated_by_account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("EndedEarlyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_early_at");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<int>("MessagesLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("messages_limit");
+
+                    b.Property<int>("MessagesUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("messages_used");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<int?>("PlanId")
+                        .HasColumnType("integer")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_message_subscriptions");
+
+                    b.HasIndex("ActivatedByAccountId")
+                        .HasDatabaseName("ix_message_subscriptions_activated_by_account_id");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_message_subscriptions_plan_id");
+
+                    b.HasIndex("TenantId", "EndsAt")
+                        .HasDatabaseName("ix_message_subscriptions_tenant_id_ends_at");
+
+                    b.ToTable("message_subscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_message_subscriptions_period", "ends_at > starts_at");
+
+                            t.HasCheckConstraint("ck_message_subscriptions_used", "messages_used >= 0 AND messages_used <= messages_limit");
                         });
                 });
 
@@ -505,6 +955,123 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthorAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("FromOpener")
+                        .HasColumnType("boolean")
+                        .HasColumnName("from_opener");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_support_messages");
+
+                    b.HasIndex("AuthorAccountId")
+                        .HasDatabaseName("ix_support_messages_author_account_id");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_support_messages_ticket_id");
+
+                    b.ToTable("support_messages", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AnswererUnread")
+                        .HasColumnType("boolean")
+                        .HasColumnName("answerer_unread");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_closed");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<int>("OpenedByAccountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("opened_by_account_id");
+
+                    b.Property<int>("OpenedByRole")
+                        .HasColumnType("integer")
+                        .HasColumnName("opened_by_role");
+
+                    b.Property<bool>("OpenerUnread")
+                        .HasColumnType("boolean")
+                        .HasColumnName("opener_unread");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("subject");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer")
+                        .HasColumnName("target");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_support_tickets");
+
+                    b.HasIndex("OpenedByAccountId")
+                        .HasDatabaseName("ix_support_tickets_opened_by_account_id");
+
+                    b.HasIndex("Target", "IsClosed", "LastMessageAt")
+                        .HasDatabaseName("ix_support_tickets_target_is_closed_last_message_at");
+
+                    b.HasIndex("TenantId", "Target", "IsClosed")
+                        .HasDatabaseName("ix_support_tickets_tenant_id_target_is_closed");
+
+                    b.ToTable("support_tickets", (string)null);
+                });
+
             modelBuilder.Entity("ELearningHub.Core.Entities.Tenant", b =>
                 {
                     b.Property<int>("Id")
@@ -513,6 +1080,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("bio");
 
                     b.Property<string>("ConnectionString")
                         .IsRequired()
@@ -523,6 +1095,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("CustomDomain")
+                        .HasMaxLength(253)
+                        .HasColumnType("character varying(253)")
+                        .HasColumnName("custom_domain");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -539,11 +1116,21 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("logo_url");
 
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("photo_url");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("slug");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("subject");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -552,11 +1139,47 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_tenants");
 
+                    b.HasIndex("CustomDomain")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenants_custom_domain")
+                        .HasFilter("custom_domain IS NOT NULL");
+
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_tenants_slug");
 
                     b.ToTable("tenants", (string)null);
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.TenantImage", b =>
+                {
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("TenantId", "Kind")
+                        .HasName("pk_tenant_images");
+
+                    b.ToTable("tenant_images", (string)null);
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.AccountDevice", b =>
@@ -569,6 +1192,55 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_account_devices_accounts_account_id");
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.AiSubscription", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "ActivatedByAccount")
+                        .WithMany()
+                        .HasForeignKey("ActivatedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ai_subscriptions_accounts_activated_by_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.AiPlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_ai_subscriptions_ai_plans_plan_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_subscriptions_tenants_tenant_id");
+
+                    b.Navigation("ActivatedByAccount");
+
+                    b.Navigation("Plan");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.AiUsage", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_usages_accounts_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.AiSubscription", "Subscription")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_usages_ai_subscriptions_subscription_id");
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Subscription");
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.Code", b =>
@@ -601,12 +1273,20 @@ namespace ELearningHub.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("ELearningHub.Core.Entities.CodeBatch", b =>
                 {
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "AssignedTenant")
+                        .WithMany()
+                        .HasForeignKey("AssignedTenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_code_batches_tenants_assigned_tenant_id");
+
                     b.HasOne("ELearningHub.Core.Entities.Account", "CreatedByAccount")
                         .WithMany()
                         .HasForeignKey("CreatedByAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_code_batches_accounts_created_by_account_id");
+
+                    b.Navigation("AssignedTenant");
 
                     b.Navigation("CreatedByAccount");
                 });
@@ -617,7 +1297,6 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("AcademicTermId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_device_resets_academic_terms_academic_term_id");
 
                     b.HasOne("ELearningHub.Core.Entities.Account", "Account")
@@ -682,6 +1361,34 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("ELearningHub.Core.Entities.MessageSubscription", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "ActivatedByAccount")
+                        .WithMany()
+                        .HasForeignKey("ActivatedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_message_subscriptions_accounts_activated_by_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.MessagePlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_message_subscriptions_message_plans_plan_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_subscriptions_tenants_tenant_id");
+
+                    b.Navigation("ActivatedByAccount");
+
+                    b.Navigation("Plan");
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("ELearningHub.Core.Entities.RefreshToken", b =>
                 {
                     b.HasOne("ELearningHub.Core.Entities.Account", "Account")
@@ -692,6 +1399,60 @@ namespace ELearningHub.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_refresh_tokens_accounts_account_id");
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportMessage", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "AuthorAccount")
+                        .WithMany()
+                        .HasForeignKey("AuthorAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_messages_accounts_author_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.SupportTicket", "Ticket")
+                        .WithMany("Messages")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_messages_support_tickets_ticket_id");
+
+                    b.Navigation("AuthorAccount");
+
+                    b.Navigation("Ticket");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportTicket", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Account", "OpenedByAccount")
+                        .WithMany()
+                        .HasForeignKey("OpenedByAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_tickets_accounts_opened_by_account_id");
+
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_support_tickets_tenants_tenant_id");
+
+                    b.Navigation("OpenedByAccount");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.TenantImage", b =>
+                {
+                    b.HasOne("ELearningHub.Core.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_images_tenants_tenant_id");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.Account", b =>
@@ -706,6 +1467,11 @@ namespace ELearningHub.Infrastructure.Data.Migrations
             modelBuilder.Entity("ELearningHub.Core.Entities.CodeBatch", b =>
                 {
                     b.Navigation("Codes");
+                });
+
+            modelBuilder.Entity("ELearningHub.Core.Entities.SupportTicket", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("ELearningHub.Core.Entities.Tenant", b =>

@@ -1,3 +1,4 @@
+using ELearning.Core.Contracts;
 using ELearning.API;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -22,6 +23,7 @@ namespace ELearning.IntegrationTests.Infrastructure
     {
         public const string AdminPhone = "01000000001";
         public const string AdminPassword = "Admin12345";
+        public const string AdminEmail = "admin@elearning.test";
 
         // Settings are given to the API through environment variables, because the API reads
         // some settings very early at startup, before other ways of overriding them are applied.
@@ -30,6 +32,9 @@ namespace ELearning.IntegrationTests.Infrastructure
         private readonly string _databasePrefix;
 
         public AdjustableClock Clock { get; } = new();
+
+        // Every email the API sends during the run.
+        public FakeEmailSender Emails { get; } = new();
 
         public ApiFixture()
         {
@@ -57,8 +62,11 @@ namespace ELearning.IntegrationTests.Infrastructure
                 ["SeedAdmin__PhoneNumber"] = AdminPhone,
                 ["SeedAdmin__Password"] = AdminPassword,
                 ["SeedAdmin__FullName"] = "Test Admin",
+                ["SeedAdmin__Email"] = AdminEmail,
                 // Tests call the login endpoints many times; the limit must not get in the way.
                 ["RateLimiting__AuthCallsPerMinute"] = "100000",
+                // Module 8: the WhatsApp job runs only when a test asks for it (ParentMessagesJob.RunOnceAsync).
+                ["WhatsApp__RunJob"] = "false",
             };
 
             foreach (var setting in _settings)
@@ -75,6 +83,10 @@ namespace ELearning.IntegrationTests.Infrastructure
                 // Replace the real clock with one the tests can move.
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(Clock);
+
+                // Emails go to memory, where tests can read the codes.
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(Emails);
             });
         }
 

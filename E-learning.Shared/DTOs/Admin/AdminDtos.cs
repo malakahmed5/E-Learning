@@ -19,6 +19,24 @@ namespace ELearning.Shared.DTOs.Admin
 
         [Required, EgyptianPhoneNumber]
         public string TeacherPhoneNumber { get; set; } = default!;
+
+        // Every login code is emailed here.
+        [Required, EmailAddress, MaxLength(254)]
+        public string TeacherEmail { get; set; } = default!;
+
+        // The teacher logs in with this username and this first password, and must change the password at the first login.
+        [Required, Username]
+        public string TeacherUsername { get; set; } = default!;
+
+        [Required, MinLength(8), MaxLength(100)]
+        public string TeacherPassword { get; set; } = default!;
+    }
+
+    // The owner or the teacher sets a new first password for someone; it must be changed at the next login.
+    public class ResetPasswordRequest
+    {
+        [Required, MinLength(8), MaxLength(100)]
+        public string NewPassword { get; set; } = default!;
     }
 
     public class TenantDto
@@ -31,23 +49,20 @@ namespace ELearning.Shared.DTOs.Admin
         public DateTime CreatedAt { get; set; }
         public string? TeacherFullName { get; set; }
         public string? TeacherPhoneNumber { get; set; }
+        public string? TeacherEmail { get; set; }
+        public string? TeacherUsername { get; set; }
+        public string? CustomDomain { get; set; }
     }
 
     public class CreateTenantResponse
     {
         public TenantDto Tenant { get; set; } = default!;
 
-        // The one-time code the teacher uses to set a password.
-        // Null when the teacher already had an account with a password.
-        public InviteDto? Invite { get; set; }
+        // True when the phone already had an account with a password (for example a teacher of a second subject).
+        // That account keeps its own username and password; the ones in the request were not used.
+        public bool ExistingAccount { get; set; }
     }
 
-    public class InviteDto
-    {
-        // Shown only once. We do not store it, so it cannot be shown again.
-        public string Code { get; set; } = default!;
-        public DateTime ExpiresAt { get; set; }
-    }
 
     public class SetTenantStatusRequest
     {

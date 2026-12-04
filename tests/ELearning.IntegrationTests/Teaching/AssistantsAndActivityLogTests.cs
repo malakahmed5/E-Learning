@@ -44,9 +44,9 @@ namespace ELearning.IntegrationTests.Teaching
             var teacher = await _api.SharedTeacherAsync();
             var client = _api.TeacherClient(teacher);
             var phone = TestApi.NextPhone();
-            await TestApi.PostAsync(client, "/api/assistants", new CreateAssistantRequest { FullName = "First", PhoneNumber = phone });
+            await TestApi.PostAsync(client, "/api/assistants", new CreateAssistantRequest { FullName = "First", PhoneNumber = phone, Email = TestApi.NextEmail(), Username = "first-" + phone, Password = TestApi.FirstPassword });
 
-            var again = await TestApi.PostAsync(client, "/api/assistants", new CreateAssistantRequest { FullName = "Second", PhoneNumber = phone });
+            var again = await TestApi.PostAsync(client, "/api/assistants", new CreateAssistantRequest { FullName = "Second", PhoneNumber = phone, Email = TestApi.NextEmail(), Username = "second-" + phone, Password = TestApi.FirstPassword });
 
             await TestApi.AssertProblemAsync(again, HttpStatusCode.Conflict, "User.PhoneTaken");
         }
@@ -67,7 +67,7 @@ namespace ELearning.IntegrationTests.Teaching
             // Managing assistants and reading the activity log are for the teacher only.
             var listAssistants = await assistantClient.GetAsync("/api/assistants");
             var addAssistant = await TestApi.PostAsync(assistantClient, "/api/assistants",
-                new CreateAssistantRequest { FullName = "Friend", PhoneNumber = TestApi.NextPhone() });
+                new CreateAssistantRequest { FullName = "Friend", PhoneNumber = TestApi.NextPhone(), Email = TestApi.NextEmail(), Username = "friend-" + TestApi.NextPhone(), Password = TestApi.FirstPassword });
             var restoreSelf = await assistantClient.PutAsJsonAsync($"/api/assistants/{assistant.Id}/status", new SetActiveRequest { IsActive = true });
             var readLog = await assistantClient.GetAsync("/api/audit-logs");
 

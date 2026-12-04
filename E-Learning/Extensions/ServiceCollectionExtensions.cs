@@ -2,6 +2,8 @@ using ELearning.API.Security;
 using ELearning.API.Tenancy;
 using ELearning.Core.Contracts;
 using ELearning.Infrastructure.Data;
+using ELearning.Infrastructure.Email;
+using ELearning.Services.Email;
 using ELearning.Infrastructure.Data.DbContexts;
 using ELearning.Services.Teaching;
 using ELearning.Infrastructure.Tenancy;
@@ -13,6 +15,7 @@ using ELearning.Services.Codes;
 using ELearning.Services.Options;
 using ELearning.Services.Profile;
 using ELearning.Services.Security;
+using ELearning.Services.Tracking;
 using ELearning.Shared.Security;
 using ELearningHub.Core.Contracts;
 using ELearningHub.Core.Entities;
@@ -147,13 +150,43 @@ namespace ELearning.API.Extensions
             // Hashes passwords with a slow, salted algorithm (PBKDF2). Passwords are never stored as text.
             services.AddSingleton<IPasswordHasher<Account>, PasswordHasher<Account>>();
 
-            // Encrypts two-factor secrets before they are saved.
-            services.AddDataProtection();
+            // Emails (login codes, invites, password resets, subscription codes).
+            // With a Resend API key real emails are sent; without one they are saved as files in the outbox folder.
+            var emailSection = configuration.GetSection("Email");
+            services.Configure<EmailOptions>(emailSection);
+            var emailOptions = emailSection.Get<EmailOptions>() ?? new EmailOptions();
+            if (string.Equals(emailOptions.Provider, "Resend", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(emailOptions.ResendApiKey))
+                    throw new InvalidOperationException("Email:Provider is Resend but Email:ResendApiKey is missing.");
+                services.AddHttpClient<IEmailSender, ResendEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+            }
+            else if (string.Equals(emailOptions.Provider, "Smtp", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(emailOptions.SmtpUser) || string.IsNullOrWhiteSpace(emailOptions.SmtpPassword)
+                    || emailOptions.SmtpPassword.Contains("PUT-", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Email:Provider is Smtp but Email:SmtpUser or Email:SmtpPassword is missing.");
+                services.AddSingleton<IEmailSender, SmtpEmailSender>();
+            }
+            else
+            {
+                services.AddSingleton<IEmailSender, FileEmailSender>();
+            }
+            services.AddScoped<Mailer>();
+            services.AddScoped<ELearning.Services.Accounts.StaffAccounts>();
+            services.AddScoped<AssistantAccounts>();
 
             services.AddSingleton<TokenService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IProfileService, ProfileService>();
             services.AddScoped<ITenantAdminService, TenantAdminService>();
+            services.AddScoped<OwnerAudit>();
+            services.AddScoped<IBrandingService, BrandingService>();
+            services.AddScoped<IOwnerTeacherService, OwnerTeacherService>();
+            services.AddScoped<IFinanceService, FinanceService>();
+            services.AddScoped<ISupportService, ELearning.Services.Support.SupportService>();
+            services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
+            services.Configure<PlatformOptions>(configuration.GetSection("Platform"));
             services.AddScoped<IAcademicTermService, AcademicTermService>();
             services.AddScoped<PlatformAdminSeeder>();
 
@@ -164,9 +197,62 @@ namespace ELearning.API.Extensions
             services.AddScoped<IAssistantService, AssistantService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
 
+            // Module 4: monthly tracking board.
+            services.AddScoped<ITrackingBoardService, TrackingBoardService>();
+            services.AddScoped<ITrackingColumnService, TrackingColumnService>();
+            services.AddScoped<IStaffAlertService, ELearning.Services.Alerts.StaffAlertService>();
+            services.AddScoped<ITeacherSettingsService, ELearning.Services.Settings.TeacherSettingsService>();
+            services.AddScoped<IJoinRequestService, JoinRequestService>();
+            services.AddScoped<IJoinRequestReviewService, JoinRequestReviewService>();
+
+            // Module 5: chapters, topics and the question bank.
+            services.AddScoped<ICurriculumService, ELearning.Services.Exams.CurriculumService>();
+            services.AddScoped<IQuestionBankService, ELearning.Services.Exams.QuestionBankService>();
+            services.AddScoped<IHomeworkService, ELearning.Services.Exams.HomeworkService>();
+            services.AddScoped<IMyHomeworkService, ELearning.Services.Exams.MyHomeworkService>();
+            services.AddScoped<IExamService, ELearning.Services.Exams.ExamService>();
+            services.AddScoped<IMyExamService, ELearning.Services.Exams.MyExamService>();
+
+            // Module 6: AI packages and their use.
+            services.AddScoped<ELearning.Services.Ai.AiQuotaService>();
+            services.AddScoped<IAiQuotaService>(provider => provider.GetRequiredService<ELearning.Services.Ai.AiQuotaService>());
+            services.AddScoped<IAiTeachingService, ELearning.Services.Ai.AiTeachingService>();
+            services.AddScoped<IChatService, ELearning.Services.Ai.ChatService>();
+
+            // Module 7: points, leaderboards, analytics.
+            services.AddScoped<IPointsService, ELearning.Services.Points.PointsService>();
+            services.AddScoped<IAnalyticsService, ELearning.Services.Points.AnalyticsService>();
+
+            // Module 8: WhatsApp to parents. The sending service is chosen later (docs/15: W1): a fake one until then.
+            services.Configure<ELearning.Services.Messaging.WhatsAppOptions>(configuration.GetSection("WhatsApp"));
+            services.AddSingleton<ELearning.Services.Messaging.FakeWhatsAppSender>();
+            services.AddSingleton<ELearning.Services.Messaging.IWhatsAppSender>(provider => provider.GetRequiredService<ELearning.Services.Messaging.FakeWhatsAppSender>());
+            services.AddScoped<ELearning.Services.Messaging.ParentMessenger>();
+            services.AddScoped<ELearning.Services.Messaging.ParentMessageHooks>();
+            services.AddScoped<IMessagePackageService, ELearning.Services.Messaging.MessagePackageService>();
+            services.AddScoped<IWhatsAppService, ELearning.Services.Messaging.WhatsAppService>();
+            if (configuration.GetValue("WhatsApp:RunJob", true))
+                services.AddHostedService<ELearning.API.Messaging.ParentMessagesJob>();
+            var aiSection = configuration.GetSection("Ai");
+            services.Configure<ELearning.Services.Ai.AiOptions>(aiSection);
+            var aiOptions = aiSection.Get<ELearning.Services.Ai.AiOptions>() ?? new ELearning.Services.Ai.AiOptions();
+            if (string.Equals(aiOptions.Provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(aiOptions.ApiKey))
+                    throw new InvalidOperationException("Ai:Provider is OpenAI but Ai:ApiKey is missing.");
+                services.AddHttpClient<ELearning.Services.Ai.IAiProvider, ELearning.Services.Ai.OpenAiProvider>(client => client.Timeout = TimeSpan.FromSeconds(aiOptions.TimeoutSeconds));
+            }
+            else
+            {
+                // No key yet (docs/13: A1): a fake AI with fixed answers, so everything can be tried without cost.
+                services.AddSingleton<ELearning.Services.Ai.IAiProvider, ELearning.Services.Ai.FakeAiProvider>();
+            }
+
             // Subscription codes.
             services.AddScoped<CodeRedeemer>();
-            services.AddScoped<ICodeAdminService, CodeAdminService>();
+            services.AddScoped<CodeAdminService>();
+            services.AddScoped<ICodeAdminService>(provider => provider.GetRequiredService<CodeAdminService>());
+            services.AddScoped<ITeacherCodesService, TeacherCodesService>();
             services.AddScoped<ISubscriptionService, SubscriptionService>();
             services.AddScoped<IActivationService, ActivationService>();
 

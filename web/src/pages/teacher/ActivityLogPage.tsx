@@ -46,7 +46,7 @@ export function ActivityLogPage() {
   }
 
   return (
-    <AppLayout navItems={teacherNavItems(session.activeMembership.role)}>
+    <AppLayout navItems={teacherNavItems(session.activeMembership.role, session.activeMembership.permissions)}>
       <PageHeader title={t("activity.title")} subtitle={t("activity.subtitle")} />
 
       <section className="card">
@@ -78,11 +78,11 @@ export function ActivityLogPage() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{t("activity.time")}</th>
-                    <th>{t("activity.who")}</th>
-                    <th>{t("activity.action")}</th>
-                    <th>{t("activity.what")}</th>
-                    <th>{t("activity.details")}</th>
+                    <th scope="col">{t("activity.time")}</th>
+                    <th scope="col">{t("activity.who")}</th>
+                    <th scope="col">{t("activity.action")}</th>
+                    <th scope="col">{t("activity.what")}</th>
+                    <th scope="col">{t("activity.details")}</th>
                   </tr>
                 </thead>
                 <tbody>

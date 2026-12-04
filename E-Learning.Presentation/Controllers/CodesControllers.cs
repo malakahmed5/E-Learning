@@ -38,6 +38,12 @@ namespace ELearning.Presentation.Controllers
             return Ok(await _codeAdminService.GetStatsAsync());
         }
 
+        [HttpPost("{codeId:int}/send-email")]
+        public async Task<IActionResult> SendByEmail(int codeId, SendCodeEmailRequest request)
+        {
+            return HandleResult(await _codeAdminService.SendByEmailAsync(codeId, request));
+        }
+
         [HttpPost("{codeId:int}/revoke")]
         public async Task<IActionResult> Revoke(int codeId)
         {

@@ -10,6 +10,7 @@ namespace ELearningHub.Infrastructure.Data
         public HubDbContext(DbContextOptions<HubDbContext> options) : base(options) { }
 
         public DbSet<Tenant> Tenants => Set<Tenant>();
+        public DbSet<TenantImage> TenantImages => Set<TenantImage>();
         public DbSet<Account> Accounts => Set<Account>();
         public DbSet<Membership> Memberships => Set<Membership>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -19,6 +20,14 @@ namespace ELearningHub.Infrastructure.Data
         public DbSet<CodeBatch> CodeBatches => Set<CodeBatch>();
         public DbSet<Code> Codes => Set<Code>();
         public DbSet<HubAuditLog> AuditLogs => Set<HubAuditLog>();
+        public DbSet<AiPlan> AiPlans => Set<AiPlan>();
+        public DbSet<AiSubscription> AiSubscriptions => Set<AiSubscription>();
+        public DbSet<AiUsage> AiUsages => Set<AiUsage>();
+        public DbSet<Expense> Expenses => Set<Expense>();
+        public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+        public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
+        public DbSet<MessagePlan> MessagePlans => Set<MessagePlan>();
+        public DbSet<MessageSubscription> MessageSubscriptions => Set<MessageSubscription>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

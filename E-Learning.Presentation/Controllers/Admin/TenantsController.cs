@@ -1,5 +1,6 @@
 using ELearning.Services.Abstraction;
 using ELearning.Shared.DTOs.Admin;
+using ELearning.Shared.DTOs.Teaching;
 using ELearning.Shared.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -38,11 +39,34 @@ namespace ELearning.Presentation.Controllers.Admin
             return HandleResult(result);
         }
 
-        [HttpPost("{tenantId:int}/teacher-invite")]
-        public async Task<ActionResult<InviteDto>> ResetTeacherInvite(int tenantId)
+        [HttpPut("{tenantId:int}/domain")]
+        public async Task<IActionResult> SetDomain(int tenantId, SetCustomDomainRequest request, [FromServices] IBrandingService branding)
         {
-            var result = await _tenantAdminService.ResetTeacherInviteAsync(tenantId);
-            return HandleResult(result);
+            return HandleResult(await branding.SetCustomDomainAsync(tenantId, request));
+        }
+
+        [HttpPut("{tenantId:int}/teacher-password")]
+        public async Task<IActionResult> ResetTeacherPassword(int tenantId, ResetPasswordRequest request)
+        {
+            return HandleResult(await _tenantAdminService.ResetTeacherPasswordAsync(tenantId, request));
+        }
+
+        [HttpGet("{tenantId:int}/assistants")]
+        public async Task<ActionResult<List<AssistantDto>>> ListAssistants(int tenantId)
+        {
+            return HandleResult(await _tenantAdminService.ListAssistantsAsync(tenantId));
+        }
+
+        [HttpPost("{tenantId:int}/assistants")]
+        public async Task<ActionResult<CreateAssistantResponse>> CreateAssistant(int tenantId, CreateAssistantRequest request)
+        {
+            return HandleResult(await _tenantAdminService.CreateAssistantAsync(tenantId, request));
+        }
+
+        [HttpPut("{tenantId:int}/assistants/{assistantId:int}/password")]
+        public async Task<IActionResult> ResetAssistantPassword(int tenantId, int assistantId, ResetPasswordRequest request)
+        {
+            return HandleResult(await _tenantAdminService.ResetAssistantPasswordAsync(tenantId, assistantId, request));
         }
     }
 }

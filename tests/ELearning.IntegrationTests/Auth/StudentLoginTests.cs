@@ -65,11 +65,13 @@ namespace ELearning.IntegrationTests.Auth
         [InlineData("12345")]
         [InlineData("' OR '1'='1")]
         [InlineData("01012345678; DROP TABLE accounts;--")]
-        public async Task Invalid_phone_number_text_is_rejected_before_any_database_work(string badPhone)
+        public async Task Text_that_is_no_known_phone_email_or_username_gets_the_normal_wrong_login_answer(string badLogin)
         {
-            var response = await _api.LoginAsync(badPhone, TestApi.DefaultPassword, "phone-A");
+            // The login box also takes emails and usernames, so this text is looked up as a username.
+            // Queries are parameterised, so nothing in it can change the database query.
+            var response = await _api.LoginAsync(badLogin, TestApi.DefaultPassword, "phone-A");
 
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            await TestApi.AssertProblemAsync(response, HttpStatusCode.Unauthorized, "Auth.InvalidCredentials");
         }
 
         [Fact]
@@ -109,8 +111,8 @@ namespace ELearning.IntegrationTests.Auth
             for (var attempt = 1; attempt <= 4; attempt++)
                 await _api.LoginAsync(phone, "WrongPassword1", "phone-A");
 
-            var correct = await _api.LoginAsync(phone, TestApi.DefaultPassword, "phone-A");
-            Assert.Equal(HttpStatusCode.OK, correct.StatusCode);
+            // The counter starts again only when the whole login (with the emailed code) is done.
+            await _api.LoginStudentAsync(phone, "phone-A");
 
             var failedCount = await _api.ReadHubAsync(hub =>
                 hub.Accounts.Where(a => a.PhoneNumber == phone).Select(a => a.AccessFailedCount).SingleAsync());
@@ -150,15 +152,27 @@ namespace ELearning.IntegrationTests.Auth
             var teacher = await _api.SharedTeacherAsync();
             var phone = await _api.AddMemberAsync(teacher.Tenant.Id, MembershipRole.Student);
 
-            // The first device becomes the linked device.
+            // The first device becomes the linked device, and logging in again from it works.
+            await _api.LoginStudentAsync(phone, deviceId: "phone-A");
             await _api.LoginStudentAsync(phone, deviceId: "phone-A");
 
+            // Another device locks the account, also for the first device (see DeviceResetTests).
             var otherDevice = await _api.LoginAsync(phone, TestApi.DefaultPassword, "phone-B");
-            await TestApi.AssertProblemAsync(otherDevice, HttpStatusCode.Forbidden, "Auth.DeviceMismatch");
-
-            // The linked device keeps working.
+            await TestApi.AssertProblemAsync(otherDevice, HttpStatusCode.Forbidden, "Auth.DeviceBlocked");
             var sameDevice = await _api.LoginAsync(phone, TestApi.DefaultPassword, "phone-A");
-            Assert.Equal(HttpStatusCode.OK, sameDevice.StatusCode);
+            await TestApi.AssertProblemAsync(sameDevice, HttpStatusCode.Forbidden, "Auth.DeviceBlocked");
+        }
+
+        [Fact]
+        public async Task A_student_can_log_in_with_the_email_instead_of_the_phone()
+        {
+            var teacher = await _api.SharedTeacherAsync();
+            var phone = await _api.AddMemberAsync(teacher.Tenant.Id, MembershipRole.Student);
+
+            var response = await _api.LoginAsync(TestApi.EmailFor(phone), TestApi.DefaultPassword, "phone-A");
+            var login = await TestApi.ReadAsync<LoginResponse>(response);
+
+            Assert.Equal(LoginStatus.TwoFactorRequired, login.Status);
         }
 
         [Fact]

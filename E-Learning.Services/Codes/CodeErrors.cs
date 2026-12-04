@@ -22,6 +22,8 @@ namespace ELearning.Services.Codes
 
         public static Error NotFound => Error.NotFound("Code.NotFound", "This code was not found.");
         public static Error BatchNotFound => Error.NotFound("Code.BatchNotFound", "This batch was not found.");
+        public static Error OtherTeacher => Error.Conflict("Code.OtherTeacher", "This code belongs to another teacher.");
+        public static Error EmailFailed => Error.Failure("Code.EmailFailed", "The email could not be sent. Please try again.");
 
         public static Error RedeemBeforeInPast => Error.Validation(
             "Code.RedeemBeforeInPast", "The last day to redeem must be in the future.");

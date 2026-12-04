@@ -66,7 +66,7 @@ namespace ELearning.UnitTests.Security
             var account = new Account();
             var now = new DateTime(2027, 9, 1, 10, 0, 0, DateTimeKind.Utc);
 
-            var invite = AccountInvite.Start(account, now, validDays: 7);
+            var invite = AccountInvite.Start(account, now, TimeSpan.FromDays(7));
 
             var typedByUser = SecureCode.Normalize(invite.Code);
             Assert.Equal(SecureCode.Hash(typedByUser), account.InviteCodeHash);

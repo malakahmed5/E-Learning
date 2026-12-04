@@ -47,9 +47,9 @@ export function TermsPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>{t("terms.name")}</th>
-                  <th>{t("terms.start")}</th>
-                  <th>{t("terms.end")}</th>
+                  <th scope="col">{t("terms.name")}</th>
+                  <th scope="col">{t("terms.start")}</th>
+                  <th scope="col">{t("terms.end")}</th>
                 </tr>
               </thead>
               <tbody>

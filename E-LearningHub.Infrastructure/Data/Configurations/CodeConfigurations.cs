@@ -4,6 +4,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ELearningHub.Infrastructure.Data.Configurations
 {
+    public class CodeSalesConfiguration : IEntityTypeConfiguration<CodeBatch>
+    {
+        public void Configure(EntityTypeBuilder<CodeBatch> builder)
+        {
+            builder.HasOne(b => b.AssignedTenant).WithMany().HasForeignKey(b => b.AssignedTenantId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasIndex(b => b.AssignedTenantId);
+        }
+    }
+
     public class CodeBatchConfiguration : IEntityTypeConfiguration<CodeBatch>
     {
         public void Configure(EntityTypeBuilder<CodeBatch> builder)
@@ -27,6 +36,7 @@ namespace ELearningHub.Infrastructure.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<Code> builder)
         {
+            builder.Property(c => c.UsedPrice).HasPrecision(10, 2);
             builder.Property(c => c.Value).HasMaxLength(12).IsFixedLength().IsRequired();
 
             // Mapped to PostgreSQL's xmin system column, so no extra column is created.

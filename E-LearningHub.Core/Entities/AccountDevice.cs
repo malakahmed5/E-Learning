@@ -8,16 +8,21 @@ namespace ELearningHub.Core.Entities
 
         public string DeviceId { get; set; } = default!;
         public DateTime BoundAt { get; set; }
+
+        // Set when someone tried to log in from a second device. The account is then locked on every device
+        // until an assistant clears the device (and the next login links the new one).
+        public DateTime? BlockedAt { get; set; }
     }
 
-    // One row each time an account's device is unbound. CreatedAt is the reset time. Max 2 per term.
+    // One row each time an account's device is unbound (history only; there is no limit). CreatedAt is the reset time.
     public class DeviceReset : HubEntity
     {
         public int AccountId { get; set; }
         public Account Account { get; set; } = default!;
 
-        public int AcademicTermId { get; set; }
-        public AcademicTerm AcademicTerm { get; set; } = default!;
+        // The school term of the reset, when one covers the date.
+        public int? AcademicTermId { get; set; }
+        public AcademicTerm? AcademicTerm { get; set; }
 
         // Which teacher's staff did it, and who.
         public int ResetInTenantId { get; set; }

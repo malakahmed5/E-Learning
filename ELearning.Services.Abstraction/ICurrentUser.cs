@@ -17,5 +17,8 @@ namespace ELearning.Services.Abstraction
 
         // Teacher, Assistant or Student at the chosen teacher.
         string? Role { get; }
+
+        // True when this user may do this. Teachers may do everything; assistants what the teacher allowed.
+        bool Can(ELearning.Shared.Security.AssistantPermission permission);
     }
 }

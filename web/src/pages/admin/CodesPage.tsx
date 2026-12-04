@@ -5,6 +5,7 @@ import { AppLayout, PageHeader } from "../../components/layouts";
 import { Pagination, SelectField, useLoad } from "../../components/shared";
 import { Alert, Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, SkeletonRows, Toast } from "../../components/ui";
 import { useI18n } from "../../i18n";
+import { isEmail } from "../../validation";
 import type { TranslationKey } from "../../i18n/ar";
 import { adminNavItems } from "./adminNav";
 
@@ -49,6 +50,7 @@ export function CodesPage() {
   const [showGenerate, setShowGenerate] = useState(false);
   const [generated, setGenerated] = useState<GeneratedBatch | null>(null);
   const [revoking, setRevoking] = useState<CodeItem | null>(null);
+  const [emailing, setEmailing] = useState<CodeItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -183,12 +185,12 @@ export function CodesPage() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{t("codes.code")}</th>
-                    <th>{t("codes.type")}</th>
-                    <th>{t("codes.status")}</th>
-                    <th>{t("codes.validUntil")}</th>
-                    <th>{t("codes.redeemedBy")}</th>
-                    <th>{t("common.actions")}</th>
+                    <th scope="col">{t("codes.code")}</th>
+                    <th scope="col">{t("codes.type")}</th>
+                    <th scope="col">{t("codes.status")}</th>
+                    <th scope="col">{t("codes.validUntil")}</th>
+                    <th scope="col">{t("codes.redeemedBy")}</th>
+                    <th scope="col">{t("common.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -197,6 +199,7 @@ export function CodesPage() {
                       <td dir="ltr">
                         <code>{code.code}</code>
                         {code.batchNote && <div className="muted small">{code.batchNote}</div>}
+                        {code.assignedTeacher && <div className="muted small">{t("codes.forTeacher", { name: code.assignedTeacher })}</div>}
                       </td>
                       <td>{t(`codes.type.${code.type}` as TranslationKey)}</td>
                       <td>
@@ -221,6 +224,11 @@ export function CodesPage() {
                           <Button variant="ghost" onClick={() => copyCode(code.code)}>
                             {t("codes.copyOne")}
                           </Button>
+                          {code.status === "Available" && (
+                            <Button variant="ghost" onClick={() => setEmailing(code)}>
+                              {t("codes.sendEmail")}
+                            </Button>
+                          )}
                           {/* Only a code nobody used yet can be revoked. */}
                           {code.status === "Available" && (
                             <Button variant="ghost" onClick={() => setRevoking(code)}>
@@ -241,6 +249,17 @@ export function CodesPage() {
 
       {showGenerate && <GenerateDialog onClose={() => setShowGenerate(false)} onGenerated={handleGenerated} />}
       {generated !== null && <GeneratedDialog batch={generated} onClose={() => setGenerated(null)} />}
+
+      {emailing !== null && (
+        <SendCodeDialog
+          code={emailing}
+          onClose={() => setEmailing(null)}
+          onSent={(email) => {
+            setEmailing(null);
+            setToast(t("codes.emailSent", { email }));
+          }}
+        />
+      )}
 
       {revoking !== null && (
         <ConfirmDialog
@@ -266,6 +285,8 @@ function GenerateDialog({ onClose, onGenerated }: { onClose: () => void; onGener
   const [count, setCount] = useState("1");
   const [redeemBefore, setRedeemBefore] = useState("");
   const [note, setNote] = useState("");
+  const [assignedTenantId, setAssignedTenantId] = useState<number | null>(null);
+  const tenants = useLoad(api.listTenants);
   const [countError, setCountError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -289,6 +310,7 @@ function GenerateDialog({ onClose, onGenerated }: { onClose: () => void; onGener
         // The date field gives "2027-09-30". The codes stay valid until the end of that day.
         redeemBefore: redeemBefore ? new Date(`${redeemBefore}T23:59:59`).toISOString() : null,
         note: note.trim() || null,
+        assignedTenantId,
       });
       onGenerated(batch);
     } catch (error) {
@@ -303,6 +325,18 @@ function GenerateDialog({ onClose, onGenerated }: { onClose: () => void; onGener
       <form onSubmit={handleSubmit} noValidate>
         {formError && <Alert>{formError}</Alert>}
 
+        <SelectField
+          label={t("codes.assignTo")}
+          value={assignedTenantId ?? ""}
+          onChange={(event) => setAssignedTenantId(event.target.value === "" ? null : Number(event.target.value))}
+        >
+          <option value="">{t("codes.assignNobody")}</option>
+          {(tenants.data ?? []).map((tenant) => (
+            <option key={tenant.id} value={tenant.id}>
+              {tenant.displayName}
+            </option>
+          ))}
+        </SelectField>
         <SelectField label={t("codes.type")} value={type} onChange={(event) => setType(event.target.value as CodeKind)}>
           {CODE_KINDS.map((kind) => (
             <option key={kind} value={kind}>
@@ -385,6 +419,66 @@ function GeneratedDialog({ batch, onClose }: { batch: GeneratedBatch; onClose: (
           {t("codes.download")}
         </Button>
       </div>
+    </Dialog>
+  );
+}
+
+// Emails one unused code to a student or a parent.
+function SendCodeDialog({ code, onClose, onSent }: { code: CodeItem; onClose: () => void; onSent: (email: string) => void }) {
+  const { t, errorMessage } = useI18n();
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    if (!isEmail(email)) {
+      setEmailError(t("validation.email"));
+      return;
+    }
+    setEmailError(null);
+
+    setBusy(true);
+    try {
+      await api.sendCodeByEmail(code.id, email.trim());
+      onSent(email.trim());
+    } catch (error) {
+      setFormError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title={t("codes.sendEmailTitle")} onClose={onClose}>
+      <form onSubmit={handleSubmit} noValidate>
+        {formError && <Alert>{formError}</Alert>}
+        <p className="muted small" dir="ltr">
+          {code.code}
+        </p>
+        <Field
+          label={t("codes.sendEmailTo")}
+          type="email"
+          inputMode="email"
+          dir="ltr"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          error={emailError}
+          maxLength={254}
+          autoFocus
+          required
+        />
+        <div className="dialog-footer">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" busy={busy} disabled={!email}>
+            {t("codes.sendEmail")}
+          </Button>
+        </div>
+      </form>
     </Dialog>
   );
 }

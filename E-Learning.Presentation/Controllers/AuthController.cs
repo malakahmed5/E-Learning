@@ -37,10 +37,19 @@ namespace ELearning.Presentation.Controllers
             return HandleResult(result);
         }
 
-        [HttpPost("two-factor/setup")]
-        public async Task<ActionResult<TwoFactorSetupResponse>> SetupTwoFactor(TwoFactorSetupRequest request)
+        // Staff: email a new login code (at most once a minute).
+        [HttpPost("two-factor/resend")]
+        public async Task<ActionResult<LoginResponse>> ResendLoginCode(ResendLoginCodeRequest request)
         {
-            var result = await _authService.SetupTwoFactorAsync(request);
+            var result = await _authService.ResendLoginCodeAsync(request);
+            return HandleResult(result);
+        }
+
+        // Emails a password reset code. Always 204, whether or not the number has an account.
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
+        {
+            var result = await _authService.ForgotPasswordAsync(request);
             return HandleResult(result);
         }
 

@@ -14,6 +14,9 @@ namespace ELearning.Services.Abstraction
         // Cancels a code that was not used yet.
         Task<Result> RevokeAsync(int codeId);
 
+        // Emails one unused code to a student (or a parent).
+        Task<Result> SendByEmailAsync(int codeId, SendCodeEmailRequest request);
+
         // All codes of one batch, with dashes, for exporting to a file.
         Task<Result<List<string>>> ExportBatchAsync(int batchId);
 
@@ -31,5 +34,17 @@ namespace ELearning.Services.Abstraction
     public interface IActivationService
     {
         Task<Result<RedeemResultDto>> ActivateAsync(ActivateAccountRequest request);
+    }
+}
+
+namespace ELearning.Services.Abstraction
+{
+    // The codes the owner gave this teacher to sell.
+    public interface ITeacherCodesService
+    {
+        Task<ELearning.Shared.DTOs.PaginatedResult<ELearning.Shared.DTOs.Codes.CodeDto>> ListAsync(ELearning.Shared.DTOs.Codes.CodeQuery query);
+        Task<ELearning.Shared.DTOs.Codes.TeacherCodeStatsDto> GetStatsAsync();
+        Task<ELearning.Shared.CommonResponses.Result> HandOutAsync(int codeId, ELearning.Shared.DTOs.Codes.HandOutCodeRequest request);
+        Task<ELearning.Shared.CommonResponses.Result> SendByEmailAsync(int codeId, ELearning.Shared.DTOs.Codes.SendCodeEmailRequest request);
     }
 }

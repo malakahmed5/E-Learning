@@ -6,13 +6,13 @@ namespace ELearning.Services.Abstraction
     // Login and sessions. Works only with the hub database.
     public interface IAuthService
     {
-        // Step 1 of login: phone number and password.
+        // Step 1 of login: phone number and password. Staff then get a code by email.
         Task<Result<LoginResponse>> LoginAsync(LoginRequest request);
 
-        // Staff only, first time: creates the secret for the authenticator app.
-        Task<Result<TwoFactorSetupResponse>> SetupTwoFactorAsync(TwoFactorSetupRequest request);
+        // Staff only: sends a new login code (at most once a minute).
+        Task<Result<LoginResponse>> ResendLoginCodeAsync(ResendLoginCodeRequest request);
 
-        // Staff only, step 2 of login: checks the 6-digit code and starts the session.
+        // Staff only, step 2 of login: checks the emailed 6-digit code and starts the session.
         Task<Result<SessionDto>> VerifyTwoFactorAsync(TwoFactorVerifyRequest request);
 
         // Gives a new session from a refresh token. Also used to choose or switch teacher.
@@ -20,8 +20,14 @@ namespace ELearning.Services.Abstraction
 
         Task<Result> LogoutAsync(LogoutRequest request);
 
-        // Staff set their first password with the one-time invite code.
+        // A logged-in person changes their own password.
+        Task<Result> ChangePasswordAsync(int accountId, ChangePasswordRequest request);
+
+        // Sets a password with a one-time "forgot password" code.
         Task<Result> AcceptInviteAsync(AcceptInviteRequest request);
+
+        // Emails a password reset code. Always answers the same way, so nobody can find out which numbers have accounts.
+        Task<Result> ForgotPasswordAsync(ForgotPasswordRequest request);
 
         // Public: the teacher's name and logo for the teacher's own link.
         Task<Result<TenantBrandingDto>> GetTenantBrandingAsync(string slug);

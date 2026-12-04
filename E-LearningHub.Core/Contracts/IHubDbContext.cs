@@ -8,6 +8,7 @@ namespace ELearningHub.Core.Contracts
     public interface IHubDbContext
     {
         DbSet<Tenant> Tenants { get; }
+        DbSet<TenantImage> TenantImages { get; }
         DbSet<Account> Accounts { get; }
         DbSet<Membership> Memberships { get; }
         DbSet<RefreshToken> RefreshTokens { get; }
@@ -17,6 +18,14 @@ namespace ELearningHub.Core.Contracts
         DbSet<CodeBatch> CodeBatches { get; }
         DbSet<Code> Codes { get; }
         DbSet<HubAuditLog> AuditLogs { get; }
+        DbSet<AiPlan> AiPlans { get; }
+        DbSet<AiSubscription> AiSubscriptions { get; }
+        DbSet<AiUsage> AiUsages { get; }
+        DbSet<Expense> Expenses { get; }
+        DbSet<SupportTicket> SupportTickets { get; }
+        DbSet<SupportMessage> SupportMessages { get; }
+        DbSet<MessagePlan> MessagePlans { get; }
+        DbSet<MessageSubscription> MessageSubscriptions { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }

@@ -149,6 +149,7 @@ namespace ELearning.IntegrationTests.Teaching
                 GroupId = group.Id,
                 ParentName = parentName,
                 ParentWhatsApp = parentPhone,
+                Email = TestApi.NextEmail(),
             });
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

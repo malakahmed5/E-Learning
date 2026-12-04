@@ -7,7 +7,7 @@
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { readState, saveState } from "./state";
-import { nextCode } from "./totp";
+import { ADMIN_EMAIL, STUDENT_EMAIL, TEACHER_EMAIL, enterLoginCode } from "./email";
 
 const ADMIN_PHONE = "01000000009";
 const ADMIN_PASSWORD = "Admin12345";
@@ -20,19 +20,18 @@ const STUDENT_PASSWORD = "Student123";
 
 test.describe.configure({ mode: "serial" });
 
-async function loginWithCode(page: Page, phone: string, password: string, secret: string) {
+async function loginWithCode(page: Page, phone: string, password: string, email: string) {
   await page.goto("/login");
-  await page.getByLabel("رقم الموبايل").fill(phone);
+  await page.getByLabel("رقم الموبايل أو الإيميل أو اسم المستخدم").fill(phone);
   await page.getByLabel("كلمة المرور").fill(password);
   await page.getByRole("button", { name: "دخول", exact: true }).click();
-  await page.getByLabel("رمز التحقق").fill(await nextCode(secret));
-  await page.getByRole("button", { name: "تأكيد" }).click();
+  await enterLoginCode(page, email);
 }
 
 async function openCodesPageAsOwner(browser: Browser): Promise<Page> {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await loginWithCode(page, ADMIN_PHONE, ADMIN_PASSWORD, readState().adminSecret!);
+  await loginWithCode(page, ADMIN_PHONE, ADMIN_PASSWORD, ADMIN_EMAIL);
   await page.getByRole("link", { name: "أكواد الاشتراك" }).click();
   await expect(page.getByRole("heading", { name: "أكواد الاشتراك" })).toBeVisible();
   return page;
@@ -132,11 +131,12 @@ test("a new student opens the account with a free-week code, then adds 30 days w
   await expect(page.getByRole("heading", { name: "تم تفعيل حسابك" })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("أسبوع مجاني");
 
-  // The student logs in with the password they chose and lands at their teacher.
+  // The student logs in with the password they chose, gets the code by email, and lands at their teacher.
   await page.getByRole("link", { name: "العودة لتسجيل الدخول" }).click();
-  await page.getByLabel("رقم الموبايل").fill(STUDENT_PHONE);
+  await page.getByLabel("رقم الموبايل أو الإيميل أو اسم المستخدم").fill(STUDENT_PHONE);
   await page.getByLabel("كلمة المرور").fill(STUDENT_PASSWORD);
   await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await enterLoginCode(page, STUDENT_EMAIL);
   await expect(page.getByText(`أنت داخل منصة ${TEACHER_PLATFORM} بصفتك طالب`)).toBeVisible();
 
   const card = page.getByTestId("subscription-card");
@@ -202,7 +202,7 @@ test("the owner sees who redeemed each code and where", async ({ browser }) => {
 test("the teacher sees the student's subscription in the students list", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await loginWithCode(page, TEACHER_PHONE, TEACHER_PASSWORD, readState().teacherSecret!);
+  await loginWithCode(page, TEACHER_PHONE, TEACHER_PASSWORD, TEACHER_EMAIL);
   await page.getByRole("button", { name: new RegExp(TEACHER_PLATFORM) }).click();
   await page.getByRole("link", { name: "الطلاب" }).click();
 

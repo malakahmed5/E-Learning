@@ -79,6 +79,10 @@ namespace ELearning.Shared.DTOs.Teaching
         [Required, EgyptianPhoneNumber]
         public string PhoneNumber { get; set; } = default!;
 
+        // Required: every login sends a one-time code here.
+        [Required, EmailAddress, MaxLength(254)]
+        public string Email { get; set; } = default!;
+
         [Range(1, int.MaxValue)]
         public int GroupId { get; set; }
 
@@ -111,6 +115,10 @@ namespace ELearning.Shared.DTOs.Teaching
         [EgyptianPhoneNumber]
         public string? ParentWhatsApp { get; set; }
 
+        // Empty = keep. An assistant can only fill a missing email; the teacher can also replace it.
+        [EmailAddress, MaxLength(254)]
+        public string? Email { get; set; }
+
         public bool ParentConsent { get; set; }
         public bool HideFromHonorBoard { get; set; }
     }
@@ -142,6 +150,7 @@ namespace ELearning.Shared.DTOs.Teaching
         public int Id { get; set; }
         public string FullName { get; set; } = default!;
         public string PhoneNumber { get; set; } = default!;
+        public string? Email { get; set; }
         public int GroupId { get; set; }
         public string GroupName { get; set; } = default!;
         public int GradeLevel { get; set; }
@@ -156,6 +165,9 @@ namespace ELearning.Shared.DTOs.Teaching
 
         // True after the student has activated the account at this teacher.
         public bool IsActivated { get; set; }
+
+        // True when the student has logged in on a device (one device per student). Staff can then clear it.
+        public bool HasDevice { get; set; }
 
         // The student's platform subscription at this teacher (free week, paid days, or over).
         public Codes.SubscriptionState Subscription { get; set; }
@@ -173,9 +185,8 @@ namespace ELearning.Shared.DTOs.Teaching
 
     public class DeviceResetDto
     {
-        // How many device changes the student has used in the current term (the limit is 2).
-        public int UsedInCurrentTerm { get; set; }
-        public int Limit { get; set; }
+        // How many times this account's device was changed so far (for information; there is no limit).
+        public int TotalResets { get; set; }
     }
 
     // ---------- Assistants ----------
@@ -187,6 +198,20 @@ namespace ELearning.Shared.DTOs.Teaching
 
         [Required, EgyptianPhoneNumber]
         public string PhoneNumber { get; set; } = default!;
+
+        // Every login code is emailed here.
+        [Required, EmailAddress, MaxLength(254)]
+        public string Email { get; set; } = default!;
+
+        // The assistant logs in with this username and this first password, and must change the password at the first login.
+        [Required, Username]
+        public string Username { get; set; } = default!;
+
+        [Required, MinLength(8), MaxLength(100)]
+        public string Password { get; set; } = default!;
+
+        // What the assistant may do (names of AssistantPermission). Empty list = nothing; missing = everything.
+        public List<string>? Permissions { get; set; }
     }
 
     public class AssistantDto
@@ -194,16 +219,27 @@ namespace ELearning.Shared.DTOs.Teaching
         public int Id { get; set; }
         public string FullName { get; set; } = default!;
         public string PhoneNumber { get; set; } = default!;
+        public string? Username { get; set; }
+        public string? Email { get; set; }
         public bool IsActive { get; set; }
+
+        // What the teacher allows this assistant (names of AssistantPermission).
+        public List<string> Permissions { get; set; } = [];
+    }
+
+    public class SetPermissionsRequest
+    {
+        // Names of AssistantPermission, for example ["Attendance", "Payments"].
+        [Required]
+        public List<string> Permissions { get; set; } = [];
     }
 
     public class CreateAssistantResponse
     {
         public AssistantDto Assistant { get; set; } = default!;
 
-        // The one-time code the assistant uses to set a password.
-        // Null when the person already had an account with a password.
-        public Admin.InviteDto? Invite { get; set; }
+        // True when the phone already had an account with a password; it keeps its own username and password.
+        public bool ExistingAccount { get; set; }
     }
 
     // ---------- Activity log ----------

@@ -115,3 +115,51 @@ export async function toApiError(response: Response): Promise<ApiError> {
 
   return new ApiError(response.status, code, fieldErrors);
 }
+
+// Sends form data (files). Same token renewal and error handling as apiRequest.
+export async function apiUpload<T>(path: string, form: FormData, method: "PUT" | "POST" = "PUT"): Promise<T> {
+  const send = () => {
+    const headers: Record<string, string> = {};
+    const token = getAccessToken();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    return fetch(path, { method, headers, body: form });
+  };
+
+  let response: Response;
+  try {
+    response = await send();
+    if (response.status === 401 && getAccessToken() && (await renewAccessToken())) {
+      response = await send();
+    }
+  } catch {
+    throw new ApiError(0, "Network.Unreachable");
+  }
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return (await response.json()) as T;
+}
+
+// Downloads a file that needs the login token (for example a question picture) and returns
+// a local address for an <img>. Call URL.revokeObjectURL on it when the picture is no longer shown.
+export async function apiBlobUrl(path: string): Promise<string> {
+  const send = () => {
+    const token = getAccessToken();
+    return fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  };
+  let response: Response;
+  try {
+    response = await send();
+    if (response.status === 401 && getAccessToken() && (await renewAccessToken())) {
+      response = await send();
+    }
+  } catch {
+    throw new ApiError(0, "Network.Unreachable");
+  }
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return URL.createObjectURL(await response.blob());
+}

@@ -1,8 +1,10 @@
+using ELearning.Core.Entities.Alerts;
 using ELearning.Services.Security;
 using ELearning.Shared.CommonResponses;
 using ELearning.Shared.DTOs.Auth;
 using ELearningHub.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ELearning.Services.Auth
 {
@@ -70,9 +72,17 @@ namespace ELearning.Services.Auth
 
             if (IsStudentOnly(account))
             {
-                var deviceError = BindOrCheckDevice(account, deviceId);
+                var deviceError = await GuardStudentDeviceAsync(account, deviceId);
                 if (deviceError is not null)
                     return deviceError;
+
+                // The first device that completes a login becomes the student's one device.
+                account.Device ??= new AccountDevice
+                {
+                    AccountId = account.Id,
+                    DeviceId = deviceId!,
+                    BoundAt = UtcNow(),
+                };
             }
 
             var activeMembership = ChooseActiveMembership(account, memberships, tenantId, out var chooseError);
@@ -151,27 +161,66 @@ namespace ELearning.Services.Auth
         }
 
         // Business rule: a student account works on one device only, so it cannot be shared.
-        // The first device that logs in becomes the linked device.
-        private Error? BindOrCheckDevice(Account account, string? deviceId)
+        // A try from a second device (with the right password) locks the account on every device:
+        // the new device is refused, the linked device is logged out, and the staff get an alert.
+        // Only an assistant or the teacher can unlock it, by clearing the device.
+        private async Task<Error?> GuardStudentDeviceAsync(Account account, string? deviceId)
         {
+            if (!IsStudentOnly(account))
+                return null;
+
             if (string.IsNullOrWhiteSpace(deviceId))
                 return AuthErrors.DeviceRequired;
 
             if (account.Device is null)
-            {
-                account.Device = new AccountDevice
-                {
-                    AccountId = account.Id,
-                    DeviceId = deviceId,
-                    BoundAt = UtcNow(),
-                };
                 return null;
-            }
+
+            if (account.Device.BlockedAt is not null)
+                return AuthErrors.DeviceBlocked;
 
             if (account.Device.DeviceId != deviceId)
-                return AuthErrors.DeviceMismatch;
+            {
+                await BlockForSecondDeviceAsync(account);
+                return AuthErrors.DeviceBlocked;
+            }
 
             return null;
+        }
+
+        private async Task BlockForSecondDeviceAsync(Account account)
+        {
+            account.Device!.BlockedAt = UtcNow();
+            await RevokeAllRefreshTokensAsync(account.Id);
+            await _hub.SaveChangesAsync();
+
+            // Tell the staff of every teacher this student studies with.
+            foreach (var membership in account.Memberships.Where(m => m.Role == MembershipRole.Student && m.Tenant.IsActive))
+            {
+                try
+                {
+                    await using var tenantDatabase = _tenantDatabases.Open(membership.Tenant.ConnectionString);
+                    var studentId = await tenantDatabase.Students
+                        .Where(s => s.UserId == membership.TenantUserId)
+                        .Select(s => (int?)s.Id)
+                        .FirstOrDefaultAsync();
+                    if (studentId is null)
+                        continue;
+
+                    // One open alert per student is enough, even if the student keeps trying.
+                    var alreadyOpen = await tenantDatabase.StaffAlerts.AnyAsync(a =>
+                        a.StudentId == studentId && a.Kind == AlertKind.TwoDeviceLogin && a.ResolvedAt == null);
+                    if (alreadyOpen)
+                        continue;
+
+                    tenantDatabase.StaffAlerts.Add(new StaffAlert { Kind = AlertKind.TwoDeviceLogin, StudentId = studentId.Value });
+                    await tenantDatabase.SaveChangesAsync();
+                }
+                catch (Exception exception)
+                {
+                    // The lock itself is already saved; a missing alert must not undo it.
+                    _logger.LogError(exception, "Could not write the two-device alert for tenant {TenantId}", membership.TenantId);
+                }
+            }
         }
 
         // Ends every open session of an account. Nothing is saved here: the caller saves.
@@ -194,6 +243,9 @@ namespace ELearning.Services.Auth
                 FullName = account.FullName,
                 PhoneNumber = account.PhoneNumber,
                 IsPlatformAdmin = account.IsPlatformAdmin,
+                Username = account.Username,
+                Email = account.Email,
+                MustChangePassword = account.MustChangePassword,
             };
         }
 
@@ -206,6 +258,9 @@ namespace ELearning.Services.Auth
                 TenantName = membership.Tenant.DisplayName,
                 TenantLogoUrl = membership.Tenant.LogoUrl,
                 Role = membership.Role.ToString(),
+                Permissions = membership.Role == MembershipRole.Assistant
+                    ? ELearning.Shared.Security.AssistantPermissions.ToNames((ELearning.Shared.Security.AssistantPermission)membership.AssistantPermissions)
+                    : null,
             };
         }
     }

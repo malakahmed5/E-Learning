@@ -27,8 +27,14 @@ namespace ELearning.Services.Options
         // How long a staff invite code stays valid.
         public int InviteValidDays { get; set; } = 7;
 
-        // The name shown inside the authenticator app next to the code.
-        public string TwoFactorIssuer { get; set; } = "E-Learning";
+        // How long the emailed login code works.
+        public int LoginCodeMinutes { get; set; } = 10;
+
+        // How long a "forgot password" code works.
+        public int PasswordResetMinutes { get; set; } = 60;
+
+        // A new login code or reset code can be emailed at most this often to the same account.
+        public int CodeEmailIntervalSeconds { get; set; } = 60;
     }
 
     // The first platform admin, created at startup when there is none. Section "SeedAdmin".
@@ -36,6 +42,13 @@ namespace ELearning.Services.Options
     {
         public string? FullName { get; set; }
         public string? PhoneNumber { get; set; }
+
+        // The owner logs in with this username (or the phone or email).
+        public string Username { get; set; } = "admin";
+
+        // The admin's login code is emailed here. Required: without it the admin cannot log in.
+        public string? Email { get; set; }
+
         public string? Password { get; set; }
     }
 }

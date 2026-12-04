@@ -122,7 +122,7 @@ namespace ELearning.IntegrationTests.Tenancy
         {
             var teacher = await _api.CreateTeacherAsync();
             var assistantPhone = await _api.AddMemberAsync(teacher.Tenant.Id, MembershipRole.Assistant);
-            var (session, _) = await _api.SetUpTwoFactorAndLoginAsync(assistantPhone, TestApi.DefaultPassword);
+            var session = await _api.LoginStaffAsync(TestApi.MemberLogin(assistantPhone));
             Assert.Equal("Assistant", session.ActiveMembership!.Role);
             await GetProfileAsync(session.AccessToken);
 

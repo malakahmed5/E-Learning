@@ -33,8 +33,21 @@ namespace ELearning.Services.Admin
 
         public async Task SeedAsync()
         {
-            if (await _hub.Accounts.AnyAsync(a => a.IsPlatformAdmin))
+            var existingAdmin = await _hub.Accounts.FirstOrDefaultAsync(a => a.IsPlatformAdmin);
+            if (existingAdmin is not null)
+            {
+                // Admins made before login codes were emailed have no email. Give the first one the configured email.
+                if (existingAdmin.Email is null && !string.IsNullOrWhiteSpace(_options.Email))
+                    existingAdmin.Email = ELearning.Services.Email.Mailer.Normalize(_options.Email);
+
+                // Admins made before usernames existed get the configured one, when nobody else has it.
+                if (existingAdmin.Username is null && LoginNames.TryNormalizeUsername(_options.Username, out var username)
+                    && !await _hub.Accounts.AnyAsync(a => a.Username == username))
+                    existingAdmin.Username = username;
+
+                await _hub.SaveChangesAsync();
                 return;
+            }
 
             if (string.IsNullOrWhiteSpace(_options.Password)
                 || !EgyptianPhone.TryNormalize(_options.PhoneNumber, out var phoneNumber))
@@ -48,6 +61,8 @@ namespace ELearning.Services.Admin
                 FullName = string.IsNullOrWhiteSpace(_options.FullName) ? "Platform Admin" : _options.FullName,
                 PhoneNumber = phoneNumber,
                 IsPlatformAdmin = true,
+                Username = LoginNames.TryNormalizeUsername(_options.Username, out var adminUsername) ? adminUsername : null,
+                Email = string.IsNullOrWhiteSpace(_options.Email) ? null : ELearning.Services.Email.Mailer.Normalize(_options.Email),
             };
             admin.PasswordHash = _passwordHasher.HashPassword(admin, _options.Password);
 

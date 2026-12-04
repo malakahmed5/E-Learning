@@ -3,6 +3,62 @@
 import { useEffect, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 
+// ---------- Small decorative icons ----------
+// Always aria-hidden, so they never change the accessible name of what they sit in.
+
+const ICON_PATHS = {
+  error: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5M12 16.5v.01" />
+    </>
+  ),
+  success: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12.5 2.8 2.8L16.5 9.5" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.5v.01" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" />
+    </>
+  ),
+  empty: (
+    <>
+      <path d="M3.5 13.5 6 5.5A2 2 0 0 1 7.9 4h8.2A2 2 0 0 1 18 5.5l2.5 8" />
+      <path d="M3.5 13.5V18a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4.5h-5a3 3 0 0 1-6 0h-6Z" />
+    </>
+  ),
+};
+
+function UiIcon({ name, size = 20 }: { name: keyof typeof ICON_PATHS; size?: number }) {
+  return (
+    <svg
+      className="icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
 // ---------- Button ----------
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -61,7 +117,10 @@ export function Field({ label, hint, error, ...inputProps }: FieldProps) {
 export function Alert({ kind = "error", children }: { kind?: "error" | "success" | "info"; children: ReactNode }) {
   return (
     <div className={`alert alert-${kind}`} role={kind === "error" ? "alert" : "status"}>
-      {children}
+      <span className="alert-icon">
+        <UiIcon name={kind} />
+      </span>
+      <div className="alert-text">{children}</div>
     </div>
   );
 }
@@ -81,7 +140,8 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
   }
   return (
     <div className="toast" role="status">
-      {message}
+      <UiIcon name="success" size={18} />
+      <span>{message}</span>
     </div>
   );
 }
@@ -113,7 +173,7 @@ export function EmptyState({ message, action }: { message: string; action?: Reac
   return (
     <div className="empty-state">
       <div className="empty-icon" aria-hidden="true">
-        ○
+        <UiIcon name="empty" size={30} />
       </div>
       <p>{message}</p>
       {action}
@@ -124,7 +184,7 @@ export function EmptyState({ message, action }: { message: string; action?: Reac
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useI18n();
   return (
-    <div className="empty-state">
+    <div className="empty-state error-state">
       <Alert>{message}</Alert>
       <Button variant="secondary" onClick={onRetry}>
         {t("common.retry")}
@@ -142,19 +202,39 @@ interface DialogProps {
   footer?: ReactNode;
 }
 
+// Open dialogs, newest last. Escape closes only the newest one (a dialog can open another on top).
+const openDialogs: string[] = [];
+
 export function Dialog({ title, onClose, children, footer }: DialogProps) {
   const titleId = useId();
+
+  useEffect(() => {
+    openDialogs.push(titleId);
+    return () => {
+      const index = openDialogs.lastIndexOf(titleId);
+      if (index >= 0) openDialogs.splice(index, 1);
+    };
+  }, [titleId]);
 
   // Close with the Escape key, like users expect from a dialog.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && openDialogs[openDialogs.length - 1] === titleId) {
         onClose();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, titleId]);
+
+  // The page behind the dialog should not scroll while the dialog is open.
+  useEffect(() => {
+    document.body.classList.add("has-dialog");
+    // Only when the last open dialog closes (another dialog may still be open below this one).
+    return () => {
+      if (openDialogs.length === 0) document.body.classList.remove("has-dialog");
+    };
+  }, []);
 
   return (
     <div className="dialog-backdrop" onMouseDown={onClose}>
@@ -213,10 +293,12 @@ export function LanguageSwitch() {
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-small"
+      className="btn btn-ghost btn-small lang-switch"
+      lang={language === "ar" ? "en" : "ar"}
       onClick={() => setLanguage(language === "ar" ? "en" : "ar")}
     >
-      {t("app.language")}
+      <UiIcon name="globe" size={18} />
+      <span>{t("app.language")}</span>
     </button>
   );
 }

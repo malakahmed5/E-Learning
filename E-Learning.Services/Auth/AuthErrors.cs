@@ -23,17 +23,29 @@ namespace ELearning.Services.Auth
         public static Error InvalidTwoFactorCode => Error.InvalidCredentials(
             "Auth.InvalidTwoFactorCode", "The verification code is not correct.");
 
-        public static Error TwoFactorAlreadySetUp => Error.Conflict(
-            "Auth.TwoFactorAlreadySetUp", "Two-factor is already set up for this account.");
+        public static Error EmailMissing => Error.Conflict(
+            "Auth.EmailMissing", "This account has no email for the login code. Ask the platform team to add one.");
 
-        public static Error TwoFactorNotSetUp => Error.Conflict(
-            "Auth.TwoFactorNotSetUp", "Two-factor is not set up yet for this account.");
+        public static Error EmailFailed => Error.Failure(
+            "Auth.EmailFailed", "The login code email could not be sent. Please try again in a minute.");
+
+        public static Error CodeSentTooRecently => Error.Conflict(
+            "Auth.CodeSentTooRecently", "A code was sent less than a minute ago. Check your email or wait a little.");
 
         public static Error DeviceRequired => Error.Validation(
             "Auth.DeviceRequired", "A device id is required for student accounts.");
 
-        public static Error DeviceMismatch => Error.Forbidden(
-            "Auth.DeviceMismatch", "This account is linked to another device. Ask the assistant to unlock it.");
+        public static Error DeviceBlocked => Error.Forbidden(
+            "Auth.DeviceBlocked", "This account was used on a second device, so it is locked. Ask the assistant to unlock it on one device.");
+
+        public static Error WrongCurrentPassword => Error.InvalidCredentials(
+            "Auth.WrongCurrentPassword", "The current password is not correct.");
+
+        public static Error SamePassword => Error.Validation(
+            "Auth.SamePassword", "Choose a password different from the one you were given.");
+
+        public static Error PasswordChangeRequired => Error.Forbidden(
+            "Auth.PasswordChangeRequired", "Choose your own password first.");
 
         public static Error InvalidRefreshToken => Error.UnAuthorized(
             "Auth.InvalidRefreshToken", "The session is no longer valid. Please log in again.");
